@@ -55,7 +55,13 @@ std::string render_status(const std::filesystem::path& workspace) {
   }
   const auto endpoint = quoted_value(session, "core_endpoint").value_or("unknown");
   const auto mesh = quoted_value(session, "mesh").value_or("unknown");
-  return out + "core_endpoint: " + endpoint + "\nmesh: " + mesh + "\ndaemon: not running\n";
+  out += "session: recorded\ncore_endpoint: " + endpoint + "\nmesh: " + mesh + "\n";
+  const auto transport = quoted_value(session, "transport");
+  if (!transport) {
+    return out + "transport: not connected\ndaemon: not running\n";
+  }
+  const auto rtt = quoted_value(session, "rtt_ms").value_or("unknown");
+  return out + "transport: " + *transport + "\nrtt_ms: " + rtt + "\ndaemon: not running\n";
 }
 
 std::unique_ptr<Command> create_status_command() { return std::make_unique<StatusCommand>(); }

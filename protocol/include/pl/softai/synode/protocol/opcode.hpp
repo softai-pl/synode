@@ -19,6 +19,7 @@ class OpcodeCatalog {
  public:
   void add(std::unique_ptr<OpcodeHandler> handler);
   const OpcodeHandler* find(std::uint16_t code) const;
+  const OpcodeHandler* find_by_name(const char* name) const;
 
  private:
   std::vector<std::unique_ptr<OpcodeHandler>> handlers_;

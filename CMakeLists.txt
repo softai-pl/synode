@@ -11,6 +11,7 @@ add_library(synode_protocol
   protocol/src/intent_distill.cpp
   protocol/src/speculative_tree.cpp
   protocol/src/status_query.cpp
+  protocol/src/simulated_quic.cpp
 )
 target_include_directories(synode_protocol
   PUBLIC protocol/include
@@ -40,6 +41,10 @@ enable_testing()
 add_executable(frame_roundtrip protocol/tests/frame_roundtrip.cpp)
 target_link_libraries(frame_roundtrip PRIVATE synode_protocol)
 add_test(NAME frame_roundtrip COMMAND frame_roundtrip)
+
+add_executable(transport_exchange protocol/tests/transport_exchange.cpp)
+target_link_libraries(transport_exchange PRIVATE synode_protocol)
+add_test(NAME transport_exchange COMMAND transport_exchange)
 
 add_executable(cli_commands cli/tests/commands.cpp)
 target_link_libraries(cli_commands PRIVATE synode_cli)

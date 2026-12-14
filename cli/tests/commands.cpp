@@ -81,10 +81,23 @@ int main() {
     return fail("up failed");
   }
   const std::string started = render_status(workspace);
-  if (started.find("core_endpoint: quic://core.softai.internal:4433") == std::string::npos ||
+  if (started.find("session: recorded") == std::string::npos ||
+      started.find("core_endpoint: quic://core.softai.internal:4433") == std::string::npos ||
       started.find("mesh: peer") == std::string::npos ||
+      started.find("transport: simulated-quic") == std::string::npos ||
+      started.find("rtt_ms: 0") == std::string::npos ||
       started.find("daemon: not running") == std::string::npos) {
-    return fail("status did not report the recorded peer session\n" + started);
+    return fail("status did not report the simulated quic handshake\n" + started);
+  }
+  {
+    std::ofstream session(workspace / ".synode" / "session.toml");
+    session << "core_endpoint = \"quic://core.softai.internal:4433\"\n";
+    session << "mesh = \"peer\"\n";
+  }
+  const std::string recorded = render_status(workspace);
+  if (recorded.find("session: recorded") == std::string::npos ||
+      recorded.find("transport: not connected") == std::string::npos) {
+    return fail("status did not keep a recorded session apart from a handshake\n" + recorded);
   }
   try {
     up->run({"--core-endpoint", "http://core.softai.internal", "--mesh", "peer", "--workspace",

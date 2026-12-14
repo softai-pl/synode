@@ -3,6 +3,7 @@
 #include "opcode_factories.hpp"
 
 #include <stdexcept>
+#include <string>
 
 namespace pl::softai::synode::protocol {
 
@@ -19,6 +20,18 @@ void OpcodeCatalog::add(std::unique_ptr<OpcodeHandler> handler) {
 const OpcodeHandler* OpcodeCatalog::find(std::uint16_t code) const {
   for (const auto& handler : handlers_) {
     if (handler->code() == code) {
+      return handler.get();
+    }
+  }
+  return nullptr;
+}
+
+const OpcodeHandler* OpcodeCatalog::find_by_name(const char* name) const {
+  if (name == nullptr) {
+    return nullptr;
+  }
+  for (const auto& handler : handlers_) {
+    if (std::string(handler->name()) == name) {
       return handler.get();
     }
   }

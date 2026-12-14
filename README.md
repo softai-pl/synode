@@ -6,7 +6,7 @@
 
 ## Repository status
 
-`develop` has `protocol/` (frame codec, opcode catalog, FlatBuffers schema) and `cli/` (`synode init`, `synode up`, `synode status`). The daemon does not open a socket yet: `status` reports `daemon: not running`. `core/`, `vip-agent/`, `mesh/`, `connectors/`, and `scripts/install.sh` are not in the tree yet. `master` and `main` still contain the specification only.
+`develop` has `protocol/` (frame codec, opcode catalog, FlatBuffers schema, in-process `simulated-quic` transport) and `cli/` (`synode init`, `synode up`, `synode status`). `up` echoes one `status_query` frame and records the handshake. It does not open a UDP socket, and `status` still reports `daemon: not running`. A session file without a transport name stays `transport: not connected`. `core/`, `vip-agent/`, `mesh/`, `connectors/`, and `scripts/install.sh` are not in the tree yet. `master` and `main` still contain the specification only.
 
 ---
 
@@ -106,13 +106,13 @@ Initialize the local hardware profiler and user twin workspace:
 synode init --profile enterprise
 ```
 
-Record the core endpoint and the mesh strategy. This skeleton does not open a socket:
+Record the core endpoint, mesh strategy, and an in-process QUIC handshake (`simulated-quic`, no UDP socket):
 
 ```bash
 synode up --core-endpoint quic://core.softai.internal:4433 --mesh peer
 ```
 
-Check local GPU offload ratio, WAN RTT, and active peer connections:
+Show the recorded session, the simulated handshake RTT, and that the daemon is not running:
 
 ```bash
 synode status
