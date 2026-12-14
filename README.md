@@ -4,6 +4,12 @@
 
 ---
 
+## Repository status
+
+On `master` and `main` this repository contains **this document only** (measured 2026-12-14). The directories in [Repository Structure](#repository-structure) and the commands in [Quick Start](#quick-start) describe the intended node. `core/`, `protocol/`, `vip-agent/`, `mesh/`, `connectors/`, `cli/`, `scripts/install.sh`, and `synode.toml` are not in the tree yet.
+
+---
+
 ## Overview
 
 **SoftAI SYNODE** is a distributed cognitive runtime and desktop AI node designed to solve two fundamental bottlenecks in modern AI infrastructure: massive datacenter GPU consumption and high-latency, token-bloated text communication between autonomous agents.
