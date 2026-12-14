@@ -1,22 +1,6 @@
 #include "pl/softai/synode/cli/mesh.hpp"
 
 namespace pl::softai::synode::cli {
-namespace {
-
-class PeerMesh final : public MeshAttachment {
- public:
-  const char* name() const override { return "peer"; }
-};
-
-class IdleMesh final : public MeshAttachment {
- public:
-  const char* name() const override { return "idle"; }
-};
-
-std::unique_ptr<MeshAttachment> make_peer() { return std::make_unique<PeerMesh>(); }
-std::unique_ptr<MeshAttachment> make_idle() { return std::make_unique<IdleMesh>(); }
-
-}  // namespace
 
 void MeshCatalog::add(Factory factory) { factories_.push_back(factory); }
 
@@ -43,8 +27,8 @@ std::string MeshCatalog::names() const {
 }
 
 void register_mesh_strategies(MeshCatalog& catalog) {
-  catalog.add(make_peer);
-  catalog.add(make_idle);
+  catalog.add(pl::softai::synode::mesh::create_peer_mesh);
+  catalog.add(pl::softai::synode::mesh::create_idle_mesh);
 }
 
 }  // namespace pl::softai::synode::cli

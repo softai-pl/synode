@@ -1,18 +1,16 @@
 #pragma once
 
+#include "pl/softai/synode/mesh/attachment.hpp"
+
 #include <memory>
 #include <string>
 #include <vector>
 
 namespace pl::softai::synode::cli {
 
-// Strategy. Peer discovery itself stays out of this type until the mesh module exists.
-class MeshAttachment {
- public:
-  virtual ~MeshAttachment() = default;
-  virtual const char* name() const = 0;
-};
+using MeshAttachment = pl::softai::synode::mesh::MeshAttachment;
 
+// Names only. Peer discovery lives in mesh/.
 class MeshCatalog {
  public:
   using Factory = std::unique_ptr<MeshAttachment> (*)();

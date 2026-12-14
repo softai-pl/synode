@@ -6,7 +6,7 @@
 
 ## Repository status
 
-`develop` has `protocol/` (frame codec, opcode catalog, FlatBuffers schema, in-process `simulated-quic` transport) and `cli/` (`synode init`, `synode up`, `synode status`). `up` echoes one `status_query` frame and records the handshake. It does not open a UDP socket, and `status` still reports `daemon: not running`. A session file without a transport name stays `transport: not connected`. `core/`, `vip-agent/`, `mesh/`, `connectors/`, and `scripts/install.sh` are not in the tree yet. `master` and `main` still contain the specification only.
+This tree contains `protocol/`, `cli/`, `core/` (speculative tree, KV prefill, early-exit), `vip-agent/`, `mesh/`, and `connectors/` (loopback adapter; Google, Anthropic, and vLLM types are registered and their SDKs are not linked). `up` still uses in-process `simulated-quic` and does not open UDP. `status` reports `daemon: not running`. `scripts/install.sh` and `docs/` are not in the tree yet.
 
 ---
 
