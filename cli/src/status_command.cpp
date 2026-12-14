@@ -11,6 +11,23 @@
 namespace pl::softai::synode::cli {
 namespace {
 
+const char* handshake_phrase(const std::string& transport) {
+  struct Row {
+    const char* transport;
+    const char* phrase;
+  };
+  const Row rows[] = {
+      {"simulated-quic", "simulated"},
+      {"udp-quic", "udp"},
+  };
+  for (const Row& row : rows) {
+    if (transport == row.transport) {
+      return row.phrase;
+    }
+  }
+  return "recorded";
+}
+
 std::optional<std::string> quoted_value(const std::filesystem::path& path, const std::string& key) {
   std::ifstream in(path);
   if (!in) {
@@ -61,7 +78,8 @@ std::string render_status(const std::filesystem::path& workspace) {
     return out + "transport: not connected\ndaemon: not running\n";
   }
   const auto rtt = quoted_value(session, "rtt_ms").value_or("unknown");
-  return out + "transport: " + *transport + "\nrtt_ms: " + rtt + "\ndaemon: not running\n";
+  return out + "transport: " + *transport + "\nhandshake: " + handshake_phrase(*transport) + "\nrtt_ms: " + rtt +
+         "\ndaemon: not running\n";
 }
 
 std::unique_ptr<Command> create_status_command() { return std::make_unique<StatusCommand>(); }

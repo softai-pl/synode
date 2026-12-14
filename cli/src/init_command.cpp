@@ -1,4 +1,5 @@
 #include "pl/softai/synode/cli/command.hpp"
+#include "pl/softai/synode/cli/device.hpp"
 #include "pl/softai/synode/cli/profile.hpp"
 
 #include "args.hpp"
@@ -23,6 +24,13 @@ class InitCommand final : public Command {
     if (!profile) {
       throw std::runtime_error("unknown profile '" + profile_name + "'. profiles: " + profiles.names());
     }
+    DeviceCatalog devices;
+    register_devices(devices);
+    const auto device = devices.select();
+    if (!device) {
+      throw std::runtime_error("no compute device");
+    }
+    profile->use_device(device->name());
 
     const auto workspace = workspace_of(flags);
     std::filesystem::create_directories(workspace);

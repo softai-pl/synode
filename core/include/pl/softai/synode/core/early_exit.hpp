@@ -7,16 +7,28 @@
 
 namespace pl::softai::synode::core {
 
+class LocalToken;
+class RemoteFrame;
+
+class ExitVisitor {
+ public:
+  virtual ~ExitVisitor() = default;
+  virtual void on_local(const LocalToken& token) = 0;
+  virtual void on_remote(const RemoteFrame& frame) = 0;
+};
+
 class ExitDecision {
  public:
   virtual ~ExitDecision() = default;
   virtual const char* name() const = 0;
+  virtual void accept(ExitVisitor& visitor) const = 0;
 };
 
 class LocalToken final : public ExitDecision {
  public:
   explicit LocalToken(std::uint32_t token);
   const char* name() const override;
+  void accept(ExitVisitor& visitor) const override;
   std::uint32_t token() const { return token_; }
 
  private:
@@ -27,6 +39,7 @@ class RemoteFrame final : public ExitDecision {
  public:
   explicit RemoteFrame(pl::softai::synode::protocol::Frame frame);
   const char* name() const override;
+  void accept(ExitVisitor& visitor) const override;
   const pl::softai::synode::protocol::Frame& frame() const { return frame_; }
 
  private:

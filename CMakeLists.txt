@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+find_package(Threads REQUIRED)
+
 add_library(synode_protocol
   protocol/src/frame.cpp
   protocol/src/opcode_catalog.cpp
@@ -12,11 +14,14 @@ add_library(synode_protocol
   protocol/src/speculative_tree.cpp
   protocol/src/status_query.cpp
   protocol/src/simulated_quic.cpp
+  protocol/src/udp_quic.cpp
+  protocol/src/mtu_gate.cpp
 )
 target_include_directories(synode_protocol
   PUBLIC protocol/include
   PRIVATE protocol/src
 )
+target_link_libraries(synode_protocol PUBLIC Threads::Threads)
 
 add_library(synode_cli
   cli/src/args.cpp
@@ -27,12 +32,16 @@ add_library(synode_cli
   cli/src/up_command.cpp
   cli/src/status_command.cpp
   cli/src/command_catalog.cpp
+  cli/src/devices.cpp
 )
 target_include_directories(synode_cli
   PUBLIC cli/include
   PRIVATE cli/src
 )
-add_library(synode_mesh mesh/src/attachment.cpp)
+add_library(synode_mesh
+  mesh/src/attachment.cpp
+  mesh/src/sealed.cpp
+)
 target_include_directories(synode_mesh PUBLIC mesh/include)
 target_link_libraries(synode_mesh PUBLIC synode_protocol)
 
@@ -44,11 +53,16 @@ add_library(synode_core
   core/src/early_exit.cpp
   core/src/prefill.cpp
   core/src/tree_verifier.cpp
+  core/src/split_train.cpp
 )
 target_include_directories(synode_core PUBLIC core/include)
 target_link_libraries(synode_core PUBLIC synode_protocol)
 
-add_library(synode_vip vip-agent/src/twin.cpp)
+add_library(synode_vip
+  vip-agent/src/twin.cpp
+  vip-agent/src/scheduler.cpp
+  vip-agent/src/idle_graph.cpp
+)
 target_include_directories(synode_vip PUBLIC vip-agent/include)
 target_link_libraries(synode_vip PUBLIC synode_protocol)
 
@@ -93,3 +107,31 @@ add_test(NAME direct_exchange COMMAND direct_exchange)
 add_executable(connector_loopback connectors/tests/loopback.cpp)
 target_link_libraries(connector_loopback PRIVATE synode_connectors)
 add_test(NAME connector_loopback COMMAND connector_loopback)
+
+add_executable(udp_loopback protocol/tests/udp_loopback.cpp)
+target_link_libraries(udp_loopback PRIVATE synode_protocol)
+add_test(NAME udp_loopback COMMAND udp_loopback)
+
+add_executable(mtu_gate core/tests/mtu_gate.cpp)
+target_link_libraries(mtu_gate PRIVATE synode_core)
+add_test(NAME mtu_gate COMMAND mtu_gate)
+
+add_executable(split_train core/tests/split_train.cpp)
+target_link_libraries(split_train PRIVATE synode_core)
+add_test(NAME split_train COMMAND split_train)
+
+add_executable(rtt_scheduler vip-agent/tests/scheduler.cpp)
+target_link_libraries(rtt_scheduler PRIVATE synode_vip synode_core)
+add_test(NAME rtt_scheduler COMMAND rtt_scheduler)
+
+add_executable(idle_graph vip-agent/tests/idle_graph.cpp)
+target_link_libraries(idle_graph PRIVATE synode_vip)
+add_test(NAME idle_graph COMMAND idle_graph)
+
+add_executable(dialect vip-agent/tests/dialect.cpp)
+target_link_libraries(dialect PRIVATE synode_vip synode_core synode_cli)
+add_test(NAME dialect COMMAND dialect)
+
+add_executable(sealed_exchange mesh/tests/sealed_exchange.cpp)
+target_link_libraries(sealed_exchange PRIVATE synode_mesh)
+add_test(NAME sealed_exchange COMMAND sealed_exchange)

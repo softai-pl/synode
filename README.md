@@ -6,7 +6,7 @@
 
 ## Repository status
 
-This tree contains `protocol/`, `cli/`, `core/` (speculative tree, KV prefill, early-exit), `vip-agent/`, `mesh/`, and `connectors/` (loopback adapter; Google, Anthropic, and vLLM types are registered and their SDKs are not linked). `up` still uses in-process `simulated-quic` and does not open UDP. `status` reports `daemon: not running`. `scripts/install.sh` and `docs/` are not in the tree yet.
+This tree contains `protocol/` (in-process `simulated-quic`, plus a separate loopback UDP datagram), `cli/`, `core/` (speculative tree, KV prefill, early-exit, CPU split assignment), `vip-agent/` (twin, idle graph, RTT scheduler), `mesh/` (direct exchange and a sealed exchange whose mask is not a production cipher), `connectors/` (loopback adapter; Google, Anthropic, and vLLM types are registered and their SDKs are not linked), `scripts/install.sh`, and `docs/modules.md`. `synode up` still uses `simulated-quic` and does not open a socket. `status` reports `daemon: not running` and labels a recorded handshake as `simulated` or `udp`. There is no QUIC library, no CUDA build, and no running daemon.
 
 ---
 
@@ -98,6 +98,8 @@ cd synode
 ./scripts/install.sh
 ```
 
+`scripts/install.sh` runs `cmake -S . -B build`, `cmake --build build`, and `ctest`. It does not download CUDA, FlatBuffers, or a QUIC library. Windows stays on WSL2.
+
 ### Basic Usage
 
 Initialize the local hardware profiler and user twin workspace:
@@ -139,6 +141,8 @@ adaptive_latency_routing = true
 ```
 
 Mesh participation is a strategy passed to `synode up` (`--mesh peer` or `--mesh idle`), recorded in `.synode/session.toml`. It is not a boolean in this file.
+
+`device` is written by the hardware probe at `synode init`: `cpu`, `metal`, or `cuda:0`, whichever the catalog finds first. The `cuda:0` line above is the key in this example, not a claim that the probe always selects CUDA.
 
 ## Roadmap
 

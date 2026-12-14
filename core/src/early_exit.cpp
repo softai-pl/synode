@@ -4,9 +4,11 @@ namespace pl::softai::synode::core {
 
 LocalToken::LocalToken(std::uint32_t token) : token_(token) {}
 const char* LocalToken::name() const { return "local"; }
+void LocalToken::accept(ExitVisitor& visitor) const { visitor.on_local(*this); }
 
 RemoteFrame::RemoteFrame(pl::softai::synode::protocol::Frame frame) : frame_(std::move(frame)) {}
 const char* RemoteFrame::name() const { return "remote"; }
+void RemoteFrame::accept(ExitVisitor& visitor) const { visitor.on_remote(*this); }
 
 EarlyExit::EarlyExit(double threshold) : threshold_(threshold) {}
 

@@ -19,4 +19,7 @@ class Transport {
 // In-process echo. rtt() is twice the configured one-way delay and does not sleep.
 std::unique_ptr<Transport> create_simulated_quic(std::chrono::milliseconds one_way);
 
+// One UDP datagram on 127.0.0.1. This is not a QUIC handshake.
+std::unique_ptr<Transport> create_udp_quic();
+
 }  // namespace pl::softai::synode::protocol

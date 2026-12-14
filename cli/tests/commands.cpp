@@ -1,4 +1,5 @@
 #include "pl/softai/synode/cli/command.hpp"
+#include "pl/softai/synode/cli/device.hpp"
 #include "pl/softai/synode/cli/endpoint.hpp"
 #include "pl/softai/synode/cli/mesh.hpp"
 #include "pl/softai/synode/cli/status.hpp"
@@ -26,9 +27,11 @@ std::string read_file(const std::filesystem::path& path) {
 
 int main() {
   using pl::softai::synode::cli::CommandCatalog;
+  using pl::softai::synode::cli::DeviceCatalog;
   using pl::softai::synode::cli::MeshCatalog;
   using pl::softai::synode::cli::QuicEndpoint;
   using pl::softai::synode::cli::register_commands;
+  using pl::softai::synode::cli::register_devices;
   using pl::softai::synode::cli::register_mesh_strategies;
   using pl::softai::synode::cli::render_status;
 
@@ -64,6 +67,21 @@ int main() {
   if (toml.find("profile = \"enterprise\"") == std::string::npos || toml.find("enabled") != std::string::npos) {
     return fail("enterprise profile did not write the expected document");
   }
+  DeviceCatalog devices;
+  register_devices(devices);
+  const auto device = devices.select();
+  const bool cuda_files = std::filesystem::exists("/usr/bin/nvidia-smi") ||
+                          std::filesystem::exists("/usr/local/cuda/version.json");
+  if (!device) {
+    return fail("probe returned no device");
+  }
+  const std::string device_name = device->name();
+  if (toml.find("device = \"" + device_name + "\"") == std::string::npos) {
+    return fail("init did not write the probed device " + device_name);
+  }
+  if (!cuda_files && device_name != "cpu" && device_name != "metal") {
+    return fail("machine without cuda was forced to " + device_name);
+  }
   try {
     init->run({"--profile", "enterprise", "--workspace", workspace.string()});
     return fail("second init overwrote synode.toml");
@@ -85,6 +103,7 @@ int main() {
       started.find("core_endpoint: quic://core.softai.internal:4433") == std::string::npos ||
       started.find("mesh: peer") == std::string::npos ||
       started.find("transport: simulated-quic") == std::string::npos ||
+      started.find("handshake: simulated") == std::string::npos ||
       started.find("rtt_ms: 0") == std::string::npos ||
       started.find("daemon: not running") == std::string::npos) {
     return fail("status did not report the simulated quic handshake\n" + started);
@@ -96,8 +115,21 @@ int main() {
   }
   const std::string recorded = render_status(workspace);
   if (recorded.find("session: recorded") == std::string::npos ||
-      recorded.find("transport: not connected") == std::string::npos) {
+      recorded.find("transport: not connected") == std::string::npos ||
+      recorded.find("handshake:") != std::string::npos) {
     return fail("status did not keep a recorded session apart from a handshake\n" + recorded);
+  }
+  {
+    std::ofstream session(workspace / ".synode" / "session.toml");
+    session << "core_endpoint = \"quic://127.0.0.1:9\"\n";
+    session << "mesh = \"peer\"\n";
+    session << "transport = \"udp-quic\"\n";
+    session << "rtt_ms = \"1\"\n";
+  }
+  const std::string udp = render_status(workspace);
+  if (udp.find("transport: udp-quic") == std::string::npos || udp.find("handshake: udp") == std::string::npos ||
+      udp.find("handshake: simulated") != std::string::npos) {
+    return fail("status did not distinguish the udp handshake\n" + udp);
   }
   try {
     up->run({"--core-endpoint", "http://core.softai.internal", "--mesh", "peer", "--workspace",

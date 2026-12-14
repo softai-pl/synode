@@ -1,0 +1,34 @@
+# Module map
+
+Who depends on whom. Entropy thresholds, tree depth, and RTT are profile data or a figure from one test run. This file does not set a production limit for any of them.
+
+## In this tree
+
+- `protocol/` — frame codec, opcode catalog, `simulated-quic`, and a separate loopback UDP datagram type (`udp-quic`). Also an MTU gate that sits beside the codec. Depends on nothing else in the repo.
+- `cli/` — operator commands and the human text from `synode status`. Links `protocol` and `mesh`. Does not link a CUDA toolkit. `synode init` asks a device catalog (`cpu`, `metal`, `cuda:0`) and writes the chosen name into `synode.toml`.
+- `core/` — speculative tree, KV prefill, early-exit, and a CPU split-assignment sketch. Links `protocol`. Does not link `cli`. Early-exit and the tree drafter take numbers as arguments; they do not open the session file.
+- `vip-agent/` — local twin, an idle graph updater, and an RTT scheduler. Links `protocol`. The idle updater is not called from `synode up`. The intent payload is token ids or an update count, not a sentence and not a filesystem path.
+- `mesh/` — peer and idle strategies, a direct exchange of two peers, and a sealed exchange (policy, then a byte mask, then the direct exchange). The mask is not a production cipher. Links `protocol`. The CLI only registers the mesh factories.
+- `connectors/` — adapter catalog. Loopback echoes a frame. Google, Anthropic, and vLLM types are registered and their SDKs are not linked. `synode up` does not include this directory.
+- `scripts/install.sh` — runs CMake configure, build, and `ctest`. It does not fetch CUDA, FlatBuffers, or a QUIC library.
+- `docs/` — this map.
+
+## Not in this tree
+
+- A QUIC library, certificates, or a route to `core.softai.internal`
+- CUDA translation units and a Metal framework link
+- FlatBuffers code generation (`flatc` is not invoked)
+- A running daemon
+- Production encryption and an enterprise policy engine beyond the path check on a payload
+
+## Dependency direction
+
+`protocol/` does not include `cli/`, `core/`, `vip-agent/`, `mesh/`, or `connectors/`.
+
+`core/`, `vip-agent/`, `mesh/`, and `connectors/` may include `protocol/`.
+
+`cli/` may include `protocol/` and `mesh/`.
+
+`connectors/` are not referenced from the `up` command.
+
+`core/` does not include `cli/`. The scheduler lives in `vip-agent/` and passes numbers into `core/` strategies; those strategies do not read `vip-agent/` back.

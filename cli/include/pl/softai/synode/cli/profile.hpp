@@ -11,6 +11,7 @@ class NodeProfile {
  public:
   virtual ~NodeProfile() = default;
   virtual const char* name() const = 0;
+  virtual void use_device(const std::string& device) = 0;
   virtual std::string toml() const = 0;
 };
 

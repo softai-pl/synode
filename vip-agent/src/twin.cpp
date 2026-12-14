@@ -1,10 +1,24 @@
 #include "pl/softai/synode/vip/twin.hpp"
 
+#include <cstdint>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
+#include <vector>
 
 namespace pl::softai::synode::vip {
+
+std::vector<std::uint8_t> encode_intent_tokens(const std::string& raw) {
+  std::vector<std::uint8_t> out;
+  out.reserve(raw.size() * 4);
+  for (const unsigned char byte : raw) {
+    out.push_back(byte);
+    out.push_back(0);
+    out.push_back(0);
+    out.push_back(0);
+  }
+  return out;
+}
 
 void UserTwin::write_local(const std::filesystem::path& workspace, const std::string& raw) {
   const auto dir = workspace / "vip-agent";
@@ -34,7 +48,7 @@ pl::softai::synode::protocol::Frame UserTwin::distill(
   }
   pl::softai::synode::protocol::Frame frame;
   frame.opcode = intent->code();
-  frame.payload.assign(raw_.begin(), raw_.end());
+  frame.payload = encode_intent_tokens(raw_);
   return frame;
 }
 

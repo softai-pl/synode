@@ -26,4 +26,8 @@ double ProfileNumbers::exit_threshold(const std::string& toml) {
   return std::stod(value_after(toml, "early_exit_entropy_threshold"));
 }
 
+std::size_t ProfileNumbers::target_mtu(const std::string& toml) {
+  return static_cast<std::size_t>(std::stoul(value_after(toml, "target_mtu")));
+}
+
 }  // namespace pl::softai::synode::core

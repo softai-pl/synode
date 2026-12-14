@@ -1,30 +1,24 @@
 #include "pl/softai/synode/cli/profile.hpp"
 
+#include <string>
+
 namespace pl::softai::synode::cli {
 namespace {
 
 class EnterpriseProfile final : public NodeProfile {
  public:
   const char* name() const override { return "enterprise"; }
+  void use_device(const std::string& device) override { device_ = device; }
   std::string toml() const override {
-    return
-        "[node]\n"
-        "id = \"node-workstation-01\"\n"
-        "profile = \"enterprise\"\n"
-        "mode = \"vip-hybrid\"\n"
-        "\n"
-        "[compute.local]\n"
-        "device = \"cuda:0\"\n"
-        "max_vram_fraction = 0.75\n"
-        "quantization = \"fp8\"\n"
-        "early_exit_entropy_threshold = 0.42\n"
-        "speculative_tree_depth = 5\n"
-        "\n"
-        "[network.transport]\n"
-        "protocol = \"quic\"\n"
-        "target_mtu = 1350\n"
-        "adaptive_latency_routing = true\n";
+    return std::string("[node]\n") + "id = \"node-workstation-01\"\n" + "profile = \"enterprise\"\n" +
+           "mode = \"vip-hybrid\"\n" + "\n" + "[compute.local]\n" + "device = \"" + device_ + "\"\n" +
+           "max_vram_fraction = 0.75\n" + "quantization = \"fp8\"\n" + "early_exit_entropy_threshold = 0.42\n" +
+           "speculative_tree_depth = 5\n" + "\n" + "[network.transport]\n" + "protocol = \"quic\"\n" +
+           "target_mtu = 1350\n" + "adaptive_latency_routing = true\n";
   }
+
+ private:
+  std::string device_{"cpu"};
 };
 
 std::unique_ptr<NodeProfile> make_enterprise() { return std::make_unique<EnterpriseProfile>(); }

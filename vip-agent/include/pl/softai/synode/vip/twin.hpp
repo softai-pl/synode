@@ -3,10 +3,15 @@
 #include "pl/softai/synode/protocol/frame.hpp"
 #include "pl/softai/synode/protocol/opcode.hpp"
 
+#include <cstdint>
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace pl::softai::synode::vip {
+
+// Token ids, four bytes each. The payload is not the sentence.
+std::vector<std::uint8_t> encode_intent_tokens(const std::string& raw);
 
 // Local twin. distill() must not copy the storage path into the frame.
 class UserTwin {
