@@ -1,0 +1,3 @@
+build/
+.synode/
+/synode.toml

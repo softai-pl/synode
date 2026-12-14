@@ -1,0 +1,23 @@
+namespace pl.softai.synode;
+
+// Wire numbers match OpcodeHandler::code(). flatc is not part of the build;
+// FrameCodec remains the envelope strategy until a FlatBuffers payload codec exists.
+enum Opcode : uint16 {
+  IntentDistill = 1,
+  SpeculativeTree = 2,
+  StatusQuery = 3,
+}
+
+table Frame {
+  version: uint16 = 1;
+  opcode: Opcode;
+  payload: [ubyte];
+}
+
+// Composite: a speculative continuation and its child candidates.
+table SpeculativeNode {
+  token_id: uint32;
+  children: [SpeculativeNode];
+}
+
+root_type Frame;

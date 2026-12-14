@@ -6,7 +6,7 @@
 
 ## Repository status
 
-On `master` and `main` this repository contains **this document only** (measured 2026-12-14). The directories in [Repository Structure](#repository-structure) and the commands in [Quick Start](#quick-start) describe the intended node. `core/`, `protocol/`, `vip-agent/`, `mesh/`, `connectors/`, `cli/`, `scripts/install.sh`, and `synode.toml` are not in the tree yet.
+`protocol/` holds the synaptic frame codec, the opcode catalog, and `protocol/schema/synaptic.fbs`. CMake builds that library and `ctest` checks the roundtrip. `cli/`, `core/`, `vip-agent/`, `mesh/`, `connectors/`, and `scripts/install.sh` are not in the tree yet. `master` and `main` still contain the specification only.
 
 ---
 
