@@ -6,7 +6,7 @@
 
 ## Repository status
 
-`protocol/` holds the synaptic frame codec, the opcode catalog, and `protocol/schema/synaptic.fbs`. CMake builds that library and `ctest` checks the roundtrip. `cli/`, `core/`, `vip-agent/`, `mesh/`, `connectors/`, and `scripts/install.sh` are not in the tree yet. `master` and `main` still contain the specification only.
+`develop` has `protocol/` (frame codec, opcode catalog, FlatBuffers schema) and `cli/` (`synode init`, `synode up`, `synode status`). The daemon does not open a socket yet: `status` reports `daemon: not running`. `core/`, `vip-agent/`, `mesh/`, `connectors/`, and `scripts/install.sh` are not in the tree yet. `master` and `main` still contain the specification only.
 
 ---
 
@@ -106,10 +106,10 @@ Initialize the local hardware profiler and user twin workspace:
 synode init --profile enterprise
 ```
 
-Start the background node daemon and connect to the datacenter core and peer mesh:
+Record the core endpoint and the mesh strategy. This skeleton does not open a socket:
 
 ```bash
-synode up --core-endpoint quic://core.softai.internal:4433 --enable-mesh
+synode up --core-endpoint quic://core.softai.internal:4433 --mesh peer
 ```
 
 Check local GPU offload ratio, WAN RTT, and active peer connections:
@@ -136,12 +136,9 @@ speculative_tree_depth = 5
 protocol = "quic"
 target_mtu = 1350
 adaptive_latency_routing = true
-
-[mesh]
-enabled = true
-allow_knowledge_exchange = true
-zero_raw_data_egress = true
 ```
+
+Mesh participation is a strategy passed to `synode up` (`--mesh peer` or `--mesh idle`), recorded in `.synode/session.toml`. It is not a boolean in this file.
 
 ## Roadmap
 

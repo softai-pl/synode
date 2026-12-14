@@ -17,7 +17,30 @@ target_include_directories(synode_protocol
   PRIVATE protocol/src
 )
 
+add_library(synode_cli
+  cli/src/args.cpp
+  cli/src/quic_endpoint.cpp
+  cli/src/mesh_catalog.cpp
+  cli/src/enterprise_profile.cpp
+  cli/src/init_command.cpp
+  cli/src/up_command.cpp
+  cli/src/status_command.cpp
+  cli/src/command_catalog.cpp
+)
+target_include_directories(synode_cli
+  PUBLIC cli/include
+  PRIVATE cli/src
+)
+target_link_libraries(synode_cli PUBLIC synode_protocol)
+
+add_executable(synode cli/src/main.cpp)
+target_link_libraries(synode PRIVATE synode_cli)
+
 enable_testing()
 add_executable(frame_roundtrip protocol/tests/frame_roundtrip.cpp)
 target_link_libraries(frame_roundtrip PRIVATE synode_protocol)
 add_test(NAME frame_roundtrip COMMAND frame_roundtrip)
+
+add_executable(cli_commands cli/tests/commands.cpp)
+target_link_libraries(cli_commands PRIVATE synode_cli)
+add_test(NAME cli_commands COMMAND cli_commands)

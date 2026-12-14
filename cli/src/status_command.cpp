@@ -1,0 +1,63 @@
+#include "pl/softai/synode/cli/command.hpp"
+#include "pl/softai/synode/cli/status.hpp"
+
+#include "args.hpp"
+
+#include <fstream>
+#include <iostream>
+#include <optional>
+#include <stdexcept>
+
+namespace pl::softai::synode::cli {
+namespace {
+
+std::optional<std::string> quoted_value(const std::filesystem::path& path, const std::string& key) {
+  std::ifstream in(path);
+  if (!in) {
+    return std::nullopt;
+  }
+  const std::string prefix = key + " = \"";
+  std::string line;
+  while (std::getline(in, line)) {
+    if (line.rfind(prefix, 0) != 0 || line.size() < prefix.size() + 1 || line.back() != '"') {
+      continue;
+    }
+    return line.substr(prefix.size(), line.size() - prefix.size() - 1);
+  }
+  return std::nullopt;
+}
+
+class StatusCommand final : public Command {
+ public:
+  const char* name() const override { return "status"; }
+
+  int run(const std::vector<std::string>& args) override {
+    const Flags flags = parse_flags(args, {"workspace"});
+    std::cout << render_status(workspace_of(flags));
+    return 0;
+  }
+};
+
+}  // namespace
+
+std::string render_status(const std::filesystem::path& workspace) {
+  const auto config = workspace / "synode.toml";
+  if (!std::filesystem::is_regular_file(config)) {
+    throw std::runtime_error("missing " + config.string() + ". Run synode init --profile enterprise");
+  }
+  const auto node_id = quoted_value(config, "id").value_or("unknown");
+  const auto profile = quoted_value(config, "profile").value_or("unknown");
+  std::string out = "node: " + node_id + "\nprofile: " + profile + "\n";
+
+  const auto session = workspace / ".synode" / "session.toml";
+  if (!std::filesystem::is_regular_file(session)) {
+    return out + "session: not started\ndaemon: not running\n";
+  }
+  const auto endpoint = quoted_value(session, "core_endpoint").value_or("unknown");
+  const auto mesh = quoted_value(session, "mesh").value_or("unknown");
+  return out + "core_endpoint: " + endpoint + "\nmesh: " + mesh + "\ndaemon: not running\n";
+}
+
+std::unique_ptr<Command> create_status_command() { return std::make_unique<StatusCommand>(); }
+
+}  // namespace pl::softai::synode::cli

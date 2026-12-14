@@ -1,0 +1,105 @@
+#include "pl/softai/synode/cli/command.hpp"
+#include "pl/softai/synode/cli/endpoint.hpp"
+#include "pl/softai/synode/cli/mesh.hpp"
+#include "pl/softai/synode/cli/status.hpp"
+
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <stdexcept>
+#include <string>
+
+namespace {
+
+int fail(const std::string& message) {
+  std::cerr << message << '\n';
+  return 1;
+}
+
+std::string read_file(const std::filesystem::path& path) {
+  std::ifstream in(path);
+  return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+}  // namespace
+
+int main() {
+  using pl::softai::synode::cli::CommandCatalog;
+  using pl::softai::synode::cli::MeshCatalog;
+  using pl::softai::synode::cli::QuicEndpoint;
+  using pl::softai::synode::cli::register_commands;
+  using pl::softai::synode::cli::register_mesh_strategies;
+  using pl::softai::synode::cli::render_status;
+
+  if (QuicEndpoint::parse("quic://core.softai.internal:4433") == nullptr ||
+      QuicEndpoint::parse("https://core.softai.internal") != nullptr ||
+      QuicEndpoint::parse("quic://") != nullptr) {
+    return fail("quic endpoint parser rejected a valid URL or accepted a bad one");
+  }
+
+  MeshCatalog meshes;
+  register_mesh_strategies(meshes);
+  if (meshes.create("peer") == nullptr || meshes.create("idle") == nullptr ||
+      meshes.create("enabled") != nullptr) {
+    return fail("mesh catalog did not expose peer and idle only");
+  }
+
+  CommandCatalog commands;
+  register_commands(commands);
+  if (commands.create("init") == nullptr || commands.create("up") == nullptr ||
+      commands.create("status") == nullptr || commands.create("enable-mesh") != nullptr) {
+    return fail("command catalog is missing init, up, or status");
+  }
+
+  const auto workspace = std::filesystem::temp_directory_path() / "synode-cli-test";
+  std::filesystem::remove_all(workspace);
+  std::filesystem::create_directories(workspace);
+
+  const auto init = commands.create("init");
+  if (init->run({"--profile", "enterprise", "--workspace", workspace.string()}) != 0) {
+    return fail("init failed");
+  }
+  const auto toml = read_file(workspace / "synode.toml");
+  if (toml.find("profile = \"enterprise\"") == std::string::npos || toml.find("enabled") != std::string::npos) {
+    return fail("enterprise profile did not write the expected document");
+  }
+  try {
+    init->run({"--profile", "enterprise", "--workspace", workspace.string()});
+    return fail("second init overwrote synode.toml");
+  } catch (const std::runtime_error&) {
+  }
+  try {
+    commands.create("init")->run({"--profile", "lab", "--workspace", workspace.string()});
+    return fail("unknown profile was accepted");
+  } catch (const std::runtime_error&) {
+  }
+
+  const auto up = commands.create("up");
+  if (up->run({"--core-endpoint", "quic://core.softai.internal:4433", "--mesh", "peer", "--workspace",
+               workspace.string()}) != 0) {
+    return fail("up failed");
+  }
+  const std::string started = render_status(workspace);
+  if (started.find("core_endpoint: quic://core.softai.internal:4433") == std::string::npos ||
+      started.find("mesh: peer") == std::string::npos ||
+      started.find("daemon: not running") == std::string::npos) {
+    return fail("status did not report the recorded peer session\n" + started);
+  }
+  try {
+    up->run({"--core-endpoint", "http://core.softai.internal", "--mesh", "peer", "--workspace",
+             workspace.string()});
+    return fail("non-quic endpoint was accepted");
+  } catch (const std::runtime_error&) {
+  }
+
+  std::filesystem::remove_all(workspace / ".synode");
+  const std::string idle = render_status(workspace);
+  if (idle.find("session: not started") == std::string::npos ||
+      idle.find("daemon: not running") == std::string::npos) {
+    return fail("status without a session claimed more than it knows\n" + idle);
+  }
+
+  std::filesystem::remove_all(workspace);
+  return 0;
+}
