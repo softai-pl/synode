@@ -155,3 +155,5 @@ Mesh participation is a strategy passed to `synode up` (`--mesh peer` or `--mesh
 ## License
 
 Copyright © 2026 SoftAI. All rights reserved.
+
+See [LICENSE](LICENSE). Testing and personal use are free. Commercial production requires a paid license.
