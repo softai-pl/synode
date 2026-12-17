@@ -2,6 +2,10 @@
 **Synaptic Neural Orchestration & Distributed Edge**  
 *Enterprise Independent AI Node — Hybrid Edge-Core Inference & Agent-to-Agent Mesh*
 
+## Keywords
+
+SoftAI, SYNODE, synaptic, edge AI, edge computing, węzeł brzegowy, on-device AI, lokalna inferencja, sovereign AI, speculative decoding, dekodowanie spekulatywne, early-exit, tree speculation, QUIC, UDP, binary protocol, protokół binarny, FlatBuffers, machine dialect, agent mesh, siatka agentów, peer-to-peer, P2P, hybrid inference, GPU offload, KV cache, prefill, user twin, VIP proxy, distributed edge, C++, cpp, neural orchestration, WAN latency, local LLM.
+
 ---
 
 ## Repository status
