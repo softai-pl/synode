@@ -76,6 +76,10 @@ add_executable(synode cli/src/main.cpp)
 target_link_libraries(synode PRIVATE synode_cli)
 
 enable_testing()
+add_test(
+  NAME protocol_boundary
+  COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_SOURCE_DIR}/protocol/tests/boundary.cmake
+)
 add_executable(frame_roundtrip protocol/tests/frame_roundtrip.cpp)
 target_link_libraries(frame_roundtrip PRIVATE synode_protocol)
 add_test(NAME frame_roundtrip COMMAND frame_roundtrip)
