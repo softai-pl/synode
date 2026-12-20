@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdlib>
+#include <filesystem>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -88,6 +89,13 @@ NeuroHead::NeuroHead(const std::string& weights) : engine_(std::make_unique<Engi
 }
 
 NeuroHead::~NeuroHead() = default;
+
+std::unique_ptr<ExitPolicy> open_exit_policy(const std::string& weights, double threshold) {
+  if (!weights.empty() && std::filesystem::is_regular_file(weights)) {
+    return std::make_unique<NeuroHead>(weights);
+  }
+  return std::make_unique<EarlyExit>(threshold);
+}
 
 std::unique_ptr<ExitDecision> NeuroHead::decide(double entropy, std::uint32_t token,
                                                 const pl::softai::synode::protocol::Frame& remote) const {

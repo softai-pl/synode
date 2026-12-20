@@ -78,8 +78,14 @@ std::string render_status(const std::filesystem::path& workspace) {
     return out + "transport: not connected\ndaemon: not running\n";
   }
   const auto rtt = quoted_value(session, "rtt_ms").value_or("unknown");
-  return out + "transport: " + *transport + "\nhandshake: " + handshake_phrase(*transport) + "\nrtt_ms: " + rtt +
-         "\ndaemon: not running\n";
+  out += "transport: " + *transport + "\nhandshake: " + handshake_phrase(*transport) + "\nrtt_ms: " + rtt + "\n";
+  if (const auto policy = quoted_value(session, "exit_policy")) {
+    out += "exit_policy: " + *policy + "\n";
+  }
+  if (const auto exit = quoted_value(session, "exit")) {
+    out += "exit: " + *exit + "\n";
+  }
+  return out + "daemon: not running\n";
 }
 
 std::unique_ptr<Command> create_status_command() { return std::make_unique<StatusCommand>(); }

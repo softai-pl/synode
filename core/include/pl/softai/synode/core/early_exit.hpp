@@ -81,4 +81,7 @@ class NeuroHead final : public ExitPolicy {
   std::unique_ptr<Engine> engine_;
 };
 
+// Factory Method: NeuroHead when weights exist, otherwise EarlyExit from the profile.
+std::unique_ptr<ExitPolicy> open_exit_policy(const std::string& weights, double threshold);
+
 }  // namespace pl::softai::synode::core

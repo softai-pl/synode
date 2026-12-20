@@ -1,6 +1,8 @@
 #include "pl/softai/synode/cli/command.hpp"
 #include "pl/softai/synode/cli/endpoint.hpp"
 #include "pl/softai/synode/cli/mesh.hpp"
+#include "pl/softai/synode/core/early_exit.hpp"
+#include "pl/softai/synode/core/profile_numbers.hpp"
 #include "pl/softai/synode/protocol/frame.hpp"
 #include "pl/softai/synode/protocol/opcode.hpp"
 #include "pl/softai/synode/protocol/transport.hpp"
@@ -8,9 +10,11 @@
 #include "args.hpp"
 
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <iterator>
 #include <stdexcept>
 
 namespace pl::softai::synode::cli {
@@ -77,7 +81,27 @@ class UpCommand final : public Command {
     }
     linked << "transport = \"" << transport->name() << "\"\n";
     linked << "rtt_ms = \"" << transport->rtt().count() << "\"\n";
-    std::cout << "session recorded; transport: " << transport->name() << "; daemon: not running\n";
+
+    std::ifstream profile_in(config);
+    const std::string profile_toml((std::istreambuf_iterator<char>(profile_in)), std::istreambuf_iterator<char>());
+    const double threshold = pl::softai::synode::core::ProfileNumbers::exit_threshold(profile_toml);
+    std::string weights;
+    if (const char* env = std::getenv("SYNODE_NEURO_WEIGHTS")) {
+      weights = env;
+    } else {
+      weights = (session_dir / "split.weights").string();
+    }
+    const auto policy = pl::softai::synode::core::open_exit_policy(weights, threshold);
+    const auto* speculative = opcodes.find_by_name("speculative_tree");
+    pl::softai::synode::protocol::Frame remote;
+    if (speculative != nullptr) {
+      remote.opcode = speculative->code();
+    }
+    const auto decision = policy->decide(0.10, 7, remote);
+    linked << "exit_policy = \"" << (std::filesystem::is_regular_file(weights) ? "neuro" : "threshold") << "\"\n";
+    linked << "exit = \"" << decision->name() << "\"\n";
+    std::cout << "session recorded; transport: " << transport->name() << "; exit: " << decision->name()
+              << "; daemon: not running\n";
     return 0;
   }
 };

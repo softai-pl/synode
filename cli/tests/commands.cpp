@@ -105,6 +105,8 @@ int main() {
       started.find("transport: simulated-quic") == std::string::npos ||
       started.find("handshake: simulated") == std::string::npos ||
       started.find("rtt_ms: 0") == std::string::npos ||
+      started.find("exit_policy: threshold") == std::string::npos ||
+      started.find("exit: local") == std::string::npos ||
       started.find("daemon: not running") == std::string::npos) {
     return fail("status did not report the simulated quic handshake\n" + started);
   }

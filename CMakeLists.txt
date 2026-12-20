@@ -70,7 +70,7 @@ add_library(synode_connectors connectors/src/adapter.cpp)
 target_include_directories(synode_connectors PUBLIC connectors/include)
 target_link_libraries(synode_connectors PUBLIC synode_protocol)
 
-target_link_libraries(synode_cli PUBLIC synode_protocol synode_mesh)
+target_link_libraries(synode_cli PUBLIC synode_protocol synode_mesh synode_core)
 
 add_executable(synode cli/src/main.cpp)
 target_link_libraries(synode PRIVATE synode_cli)
