@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <string>
 
 namespace pl::softai::synode::core {
 
@@ -46,15 +47,38 @@ class RemoteFrame final : public ExitDecision {
   pl::softai::synode::protocol::Frame frame_;
 };
 
+// Strategy (GoF): one decide() contract, separate types for threshold and trained head.
+class ExitPolicy {
+ public:
+  virtual ~ExitPolicy() = default;
+  virtual std::unique_ptr<ExitDecision> decide(double entropy, std::uint32_t token,
+                                               const pl::softai::synode::protocol::Frame& remote) const = 0;
+};
+
 // The entropy comparison lives only here. Threshold is profile data.
-class EarlyExit {
+class EarlyExit final : public ExitPolicy {
  public:
   explicit EarlyExit(double threshold);
   std::unique_ptr<ExitDecision> decide(double entropy, std::uint32_t token,
-                                       const pl::softai::synode::protocol::Frame& remote) const;
+                                       const pl::softai::synode::protocol::Frame& remote) const override;
 
  private:
   double threshold_;
+};
+
+// Bridge (GoF) to libpl_softai_neuro. Score >= 0.5 stays on the node.
+class NeuroHead final : public ExitPolicy {
+ public:
+  explicit NeuroHead(const std::string& weights);
+  ~NeuroHead() override;
+  NeuroHead(const NeuroHead&) = delete;
+  NeuroHead& operator=(const NeuroHead&) = delete;
+  std::unique_ptr<ExitDecision> decide(double entropy, std::uint32_t token,
+                                       const pl::softai::synode::protocol::Frame& remote) const override;
+
+ private:
+  struct Engine;
+  std::unique_ptr<Engine> engine_;
 };
 
 }  // namespace pl::softai::synode::core

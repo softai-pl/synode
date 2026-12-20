@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 FEATURE_DIM = 2
 
 
@@ -13,11 +15,14 @@ def label_local(entropy: float, threshold: float = 0.42) -> float:
     return 1.0 if entropy < threshold else 0.0
 
 
-FIXTURE = (
-    (1, 0.10),
-    (2, 0.20),
-    (3, 0.90),
-    (4, 0.95),
-    (5, 0.05),
-    (6, 0.80),
-)
+def read_samples(path: Path) -> list[tuple[int, float, float]]:
+    rows: list[tuple[int, float, float]] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or line.startswith("token,"):
+            continue
+        token, entropy, label = line.split(",")
+        rows.append((int(token), float(entropy), float(label)))
+    if not rows:
+        raise ValueError(f"no samples in {path}")
+    return rows

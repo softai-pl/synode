@@ -10,8 +10,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build neuro-network
+        run: |
+          git clone --branch develop https://github.com/przduchu/neuro-network.git /tmp/neuro-network
+          cmake -S /tmp/neuro-network -B /tmp/neuro-network/build
+          cmake --build /tmp/neuro-network/build
+          echo "NEURO_NETWORK_LIB=/tmp/neuro-network/build/libpl_softai_neuro.so" >> "$GITHUB_ENV"
       - name: Configure, build, test
         run: |
           cmake -S . -B build
           cmake --build build
           ctest --test-dir build --output-on-failure
+          cd neuro && python3 -m unittest test_train_split

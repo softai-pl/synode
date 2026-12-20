@@ -12,7 +12,7 @@ SoftAI, SYNODE, synaptic, edge AI, edge computing, węzeł brzegowy, on-device A
 
 This tree contains `protocol/` (in-process `simulated-quic`, plus a separate loopback UDP datagram), `cli/`, `core/` (speculative tree, KV prefill, early-exit, CPU split assignment), `vip-agent/` (twin, idle graph, RTT scheduler), `mesh/` (direct exchange and a sealed exchange whose mask is not a production cipher), `connectors/` (loopback adapter; Google, Anthropic, and vLLM types are registered and their SDKs are not linked), `scripts/install.sh`, and `docs/modules.md`. `synode up` still uses `simulated-quic` and does not open a socket. `status` reports `daemon: not running` and labels a recorded handshake as `simulated` or `udp`. There is no QUIC library, no CUDA build, and no running daemon.
 
-`main`, `master`, and `develop` already contain `protocol/`, `cli/`, `core/`, `vip-agent/`, `mesh/`, `connectors/`, `docs/modules.md`, and `scripts/install.sh`. Still only a goal: a CUDA translation unit, a FlatBuffers schema compiled by `flatc`, a QUIC library, and a running daemon. `core/` is C++17 and does not compile CUDA. `protocol/` does not include `cli/`, `core/`, `vip-agent/`, `mesh/`, or `connectors/`.
+`main`, `master`, and `develop` already contain `protocol/`, `cli/`, `core/`, `vip-agent/`, `mesh/`, `connectors/`, `docs/modules.md`, and `scripts/install.sh`. Still only a goal: a CUDA translation unit, a FlatBuffers schema compiled by `flatc`, a QUIC library, and a running daemon. `core/` is C++17 and does not compile CUDA. `protocol/` does not include `cli/`, `core/`, `vip-agent/`, `mesh/`, or `connectors/`. `NeuroHead` loads a trained `libpl_softai_neuro` checkpoint and uses that score for the local/remote decision.
 
 ---
 
@@ -154,7 +154,7 @@ Mesh participation is a strategy passed to `synode up` (`--mesh peer` or `--mesh
 
 - [x] Architecture specification & Synaptic binary framing design
 - [ ] Phase 1: QUIC transport layer + Tree Speculative Decoding PoC over simulated WAN latency
-- [ ] Phase 2: Split-aware model checkpoint training with integrated Early-Exit heads. `neuro/train_split.py` trains a local head on fixture samples through `libpl_softai_neuro`; the C++ early-exit path is unchanged and no checkpoint is shipped.
+- [ ] Phase 2: Split-aware model checkpoint training with integrated Early-Exit heads. `neuro/train_split.py` trains a local head on recorded split samples through `libpl_softai_neuro`; `NeuroHead` reads that checkpoint. No production checkpoint is shipped.
 - [ ] Phase 3: Local User Twin continual LoRA/graph background updater
 - [ ] Phase 4: Encrypted P2P Agent-to-Agent mesh & enterprise policy governance
 

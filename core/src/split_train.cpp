@@ -25,7 +25,7 @@ std::vector<std::uint32_t> LocalHead::tokens() const { return tokens_; }
 void RemotePath::take(const Sample& sample) { tokens_.push_back(sample.token); }
 std::vector<std::uint32_t> RemotePath::tokens() const { return tokens_; }
 
-void SplitAssignment::assign(const Sample& sample, const EarlyExit& exit, ExampleSink& local,
+void SplitAssignment::assign(const Sample& sample, const ExitPolicy& exit, ExampleSink& local,
                              ExampleSink& remote) const {
   pl::softai::synode::protocol::Frame remote_frame;
   const auto decision = exit.decide(sample.entropy, sample.token, remote_frame);

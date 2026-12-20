@@ -56,7 +56,7 @@ add_library(synode_core
   core/src/split_train.cpp
 )
 target_include_directories(synode_core PUBLIC core/include)
-target_link_libraries(synode_core PUBLIC synode_protocol)
+target_link_libraries(synode_core PUBLIC synode_protocol ${CMAKE_DL_LIBS})
 
 add_library(synode_vip
   vip-agent/src/twin.cpp
@@ -99,6 +99,30 @@ add_test(NAME speculative_tree COMMAND speculative_tree)
 add_executable(early_exit core/tests/early_exit.cpp)
 target_link_libraries(early_exit PRIVATE synode_core)
 add_test(NAME early_exit COMMAND early_exit)
+
+set(SYNODE_NEURO_WEIGHTS ${CMAKE_BINARY_DIR}/split.weights)
+set(SYNODE_NEURO_LIB "")
+if(DEFINED ENV{NEURO_NETWORK_LIB})
+  set(SYNODE_NEURO_LIB $ENV{NEURO_NETWORK_LIB})
+elseif(EXISTS ${CMAKE_SOURCE_DIR}/../neuro-network/build/libpl_softai_neuro.dylib)
+  set(SYNODE_NEURO_LIB ${CMAKE_SOURCE_DIR}/../neuro-network/build/libpl_softai_neuro.dylib)
+elseif(EXISTS ${CMAKE_SOURCE_DIR}/../neuro-network/build/libpl_softai_neuro.so)
+  set(SYNODE_NEURO_LIB ${CMAKE_SOURCE_DIR}/../neuro-network/build/libpl_softai_neuro.so)
+endif()
+add_custom_command(
+  OUTPUT ${SYNODE_NEURO_WEIGHTS}
+  COMMAND ${CMAKE_COMMAND} -E env NEURO_NETWORK_LIB=${SYNODE_NEURO_LIB}
+          python3 ${CMAKE_SOURCE_DIR}/neuro/train_split.py --out ${SYNODE_NEURO_WEIGHTS} --epochs 80
+  DEPENDS ${CMAKE_SOURCE_DIR}/neuro/train_split.py ${CMAKE_SOURCE_DIR}/neuro/samples.csv
+  WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}/neuro
+  COMMENT "Train the SYNODE early-exit head"
+)
+add_custom_target(synode_neuro_weights DEPENDS ${SYNODE_NEURO_WEIGHTS})
+add_executable(neuro_head core/tests/neuro_head.cpp)
+target_link_libraries(neuro_head PRIVATE synode_core)
+add_dependencies(neuro_head synode_neuro_weights)
+add_test(NAME neuro_head COMMAND neuro_head ${SYNODE_NEURO_WEIGHTS})
+set_tests_properties(neuro_head PROPERTIES ENVIRONMENT "NEURO_NETWORK_LIB=${SYNODE_NEURO_LIB}")
 
 add_executable(user_twin vip-agent/tests/twin.cpp)
 target_link_libraries(user_twin PRIVATE synode_vip)

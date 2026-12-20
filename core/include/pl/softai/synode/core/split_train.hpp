@@ -40,7 +40,7 @@ class RemotePath final : public ExampleSink {
 
 class SplitAssignment {
  public:
-  void assign(const Sample& sample, const EarlyExit& exit, ExampleSink& local, ExampleSink& remote) const;
+  void assign(const Sample& sample, const ExitPolicy& exit, ExampleSink& local, ExampleSink& remote) const;
 };
 
 }  // namespace pl::softai::synode::core
