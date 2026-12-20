@@ -154,7 +154,7 @@ Mesh participation is a strategy passed to `synode up` (`--mesh peer` or `--mesh
 
 - [x] Architecture specification & Synaptic binary framing design
 - [ ] Phase 1: QUIC transport layer + Tree Speculative Decoding PoC over simulated WAN latency
-- [ ] Phase 2: Split-aware model checkpoint training with integrated Early-Exit heads
+- [ ] Phase 2: Split-aware model checkpoint training with integrated Early-Exit heads. `neuro/train_split.py` trains a local head on fixture samples through `libpl_softai_neuro`; the C++ early-exit path is unchanged and no checkpoint is shipped.
 - [ ] Phase 3: Local User Twin continual LoRA/graph background updater
 - [ ] Phase 4: Encrypted P2P Agent-to-Agent mesh & enterprise policy governance
 
