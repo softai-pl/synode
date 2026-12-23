@@ -51,6 +51,7 @@ add_library(synode_core
   core/src/tree_codec.cpp
   core/src/profile_numbers.cpp
   core/src/early_exit.cpp
+  core/src/local_step.cpp
   core/src/prefill.cpp
   core/src/tree_verifier.cpp
   core/src/split_train.cpp
@@ -99,6 +100,10 @@ add_test(NAME speculative_tree COMMAND speculative_tree)
 add_executable(early_exit core/tests/early_exit.cpp)
 target_link_libraries(early_exit PRIVATE synode_core)
 add_test(NAME early_exit COMMAND early_exit)
+
+add_executable(local_step core/tests/local_step.cpp)
+target_link_libraries(local_step PRIVATE synode_core)
+add_test(NAME local_step COMMAND local_step)
 
 set(SYNODE_NEURO_WEIGHTS ${CMAKE_BINARY_DIR}/split.weights)
 set(SYNODE_NEURO_LIB "")

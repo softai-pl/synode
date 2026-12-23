@@ -2,6 +2,7 @@
 #include "pl/softai/synode/cli/endpoint.hpp"
 #include "pl/softai/synode/cli/mesh.hpp"
 #include "pl/softai/synode/core/early_exit.hpp"
+#include "pl/softai/synode/core/local_step.hpp"
 #include "pl/softai/synode/core/profile_numbers.hpp"
 #include "pl/softai/synode/protocol/frame.hpp"
 #include "pl/softai/synode/protocol/opcode.hpp"
@@ -85,6 +86,9 @@ class UpCommand final : public Command {
     std::ifstream profile_in(config);
     const std::string profile_toml((std::istreambuf_iterator<char>(profile_in)), std::istreambuf_iterator<char>());
     const double threshold = pl::softai::synode::core::ProfileNumbers::exit_threshold(profile_toml);
+    const std::uint32_t depth = pl::softai::synode::core::ProfileNumbers::tree_depth(profile_toml);
+    const auto steps = pl::softai::synode::core::open_step_source(workspace, depth);
+    const auto step = steps->current();
     std::string weights;
     if (const char* env = std::getenv("SYNODE_NEURO_WEIGHTS")) {
       weights = env;
@@ -97,11 +101,13 @@ class UpCommand final : public Command {
     if (speculative != nullptr) {
       remote.opcode = speculative->code();
     }
-    const auto decision = policy->decide(0.10, 7, remote);
+    const auto decision = policy->decide(step.entropy, step.token, remote);
+    linked << "step_token = \"" << step.token << "\"\n";
+    linked << "step_entropy = \"" << step.entropy << "\"\n";
     linked << "exit_policy = \"" << (std::filesystem::is_regular_file(weights) ? "neuro" : "threshold") << "\"\n";
     linked << "exit = \"" << decision->name() << "\"\n";
-    std::cout << "session recorded; transport: " << transport->name() << "; exit: " << decision->name()
-              << "; daemon: not running\n";
+    std::cout << "session recorded; transport: " << transport->name() << "; token: " << step.token
+              << "; entropy: " << step.entropy << "; exit: " << decision->name() << "; daemon: not running\n";
     return 0;
   }
 };

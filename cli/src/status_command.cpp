@@ -79,6 +79,12 @@ std::string render_status(const std::filesystem::path& workspace) {
   }
   const auto rtt = quoted_value(session, "rtt_ms").value_or("unknown");
   out += "transport: " + *transport + "\nhandshake: " + handshake_phrase(*transport) + "\nrtt_ms: " + rtt + "\n";
+  if (const auto token = quoted_value(session, "step_token")) {
+    out += "step_token: " + *token + "\n";
+  }
+  if (const auto entropy = quoted_value(session, "step_entropy")) {
+    out += "step_entropy: " + *entropy + "\n";
+  }
   if (const auto policy = quoted_value(session, "exit_policy")) {
     out += "exit_policy: " + *policy + "\n";
   }

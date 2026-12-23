@@ -105,10 +105,27 @@ int main() {
       started.find("transport: simulated-quic") == std::string::npos ||
       started.find("handshake: simulated") == std::string::npos ||
       started.find("rtt_ms: 0") == std::string::npos ||
+      started.find("step_token: 1") == std::string::npos ||
+      started.find("step_entropy:") == std::string::npos ||
       started.find("exit_policy: threshold") == std::string::npos ||
-      started.find("exit: local") == std::string::npos ||
+      started.find("exit: remote") == std::string::npos ||
       started.find("daemon: not running") == std::string::npos) {
     return fail("status did not report the simulated quic handshake\n" + started);
+  }
+  {
+    std::ofstream step(workspace / ".synode" / "step.toml");
+    step << "token = 11\n";
+    step << "entropy = 0.10\n";
+  }
+  if (up->run({"--core-endpoint", "quic://core.softai.internal:4433", "--mesh", "peer", "--workspace",
+               workspace.string()}) != 0) {
+    return fail("up with a recorded local step failed");
+  }
+  const std::string recorded_step = render_status(workspace);
+  if (recorded_step.find("step_token: 11") == std::string::npos ||
+      recorded_step.find("step_entropy: 0.1") == std::string::npos ||
+      recorded_step.find("exit: local") == std::string::npos) {
+    return fail("status did not use the recorded local step\n" + recorded_step);
   }
   {
     std::ofstream session(workspace / ".synode" / "session.toml");
