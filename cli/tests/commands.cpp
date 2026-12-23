@@ -51,8 +51,9 @@ int main() {
   CommandCatalog commands;
   register_commands(commands);
   if (commands.create("init") == nullptr || commands.create("up") == nullptr ||
-      commands.create("status") == nullptr || commands.create("enable-mesh") != nullptr) {
-    return fail("command catalog is missing init, up, or status");
+      commands.create("status") == nullptr || commands.create("step") == nullptr ||
+      commands.create("enable-mesh") != nullptr) {
+    return fail("command catalog is missing init, up, status, or step");
   }
 
   const auto workspace = std::filesystem::temp_directory_path() / "synode-cli-test";
@@ -93,6 +94,15 @@ int main() {
   } catch (const std::runtime_error&) {
   }
 
+  const auto step = commands.create("step");
+  if (step->run({"--workspace", workspace.string(), "--token", "11", "--entropy", "0.10"}) != 0) {
+    return fail("step failed");
+  }
+  const auto recorded_file = read_file(workspace / ".synode" / "step.toml");
+  if (recorded_file.find("token = 11") == std::string::npos || recorded_file.find("entropy = 0.1") == std::string::npos) {
+    return fail("step did not write the local decode step\n" + recorded_file);
+  }
+
   const auto up = commands.create("up");
   if (up->run({"--core-endpoint", "quic://core.softai.internal:4433", "--mesh", "peer", "--workspace",
                workspace.string()}) != 0) {
@@ -105,27 +115,24 @@ int main() {
       started.find("transport: simulated-quic") == std::string::npos ||
       started.find("handshake: simulated") == std::string::npos ||
       started.find("rtt_ms: 0") == std::string::npos ||
-      started.find("step_token: 1") == std::string::npos ||
-      started.find("step_entropy:") == std::string::npos ||
+      started.find("step_token: 11") == std::string::npos ||
+      started.find("step_entropy: 0.1") == std::string::npos ||
       started.find("exit_policy: threshold") == std::string::npos ||
-      started.find("exit: remote") == std::string::npos ||
+      started.find("exit: local") == std::string::npos ||
       started.find("daemon: not running") == std::string::npos) {
     return fail("status did not report the simulated quic handshake\n" + started);
   }
-  {
-    std::ofstream step(workspace / ".synode" / "step.toml");
-    step << "token = 11\n";
-    step << "entropy = 0.10\n";
-  }
+  std::filesystem::remove(workspace / ".synode" / "step.toml");
   if (up->run({"--core-endpoint", "quic://core.softai.internal:4433", "--mesh", "peer", "--workspace",
                workspace.string()}) != 0) {
-    return fail("up with a recorded local step failed");
+    return fail("up without a recorded local step failed");
   }
-  const std::string recorded_step = render_status(workspace);
-  if (recorded_step.find("step_token: 11") == std::string::npos ||
-      recorded_step.find("step_entropy: 0.1") == std::string::npos ||
-      recorded_step.find("exit: local") == std::string::npos) {
-    return fail("status did not use the recorded local step\n" + recorded_step);
+  const std::string drafted = render_status(workspace);
+  if (drafted.find("step_token: 1") == std::string::npos || drafted.find("exit: remote") == std::string::npos) {
+    return fail("status did not draft the local root token\n" + drafted);
+  }
+  if (!std::filesystem::is_regular_file(workspace / ".synode" / "step.toml")) {
+    return fail("up did not persist the drafted local step");
   }
   {
     std::ofstream session(workspace / ".synode" / "session.toml");

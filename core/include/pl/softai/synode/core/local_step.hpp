@@ -44,5 +44,6 @@ double leaf_entropy(const SpeculativeNode& tree);
 
 // Factory Method: recorded step.toml when entropy is present, otherwise a local draft.
 std::unique_ptr<StepSource> open_step_source(const std::filesystem::path& workspace, std::uint32_t depth);
+void write_step(const std::filesystem::path& workspace, const DecodeStep& step);
 
 }  // namespace pl::softai::synode::core

@@ -96,6 +96,21 @@ double leaf_entropy(const SpeculativeNode& tree) {
   return normalized;
 }
 
+void write_step(const std::filesystem::path& workspace, const DecodeStep& step) {
+  if (step.entropy < 0.0 || step.entropy > 1.0) {
+    throw std::runtime_error("recorded entropy must be between 0 and 1");
+  }
+  const auto dir = workspace / ".synode";
+  std::filesystem::create_directories(dir);
+  const auto path = dir / "step.toml";
+  std::ofstream out(path);
+  if (!out) {
+    throw std::runtime_error("cannot write " + path.string());
+  }
+  out << "token = " << step.token << "\n";
+  out << "entropy = " << step.entropy << "\n";
+}
+
 std::unique_ptr<StepSource> open_step_source(const std::filesystem::path& workspace, std::uint32_t depth) {
   const auto path = workspace / ".synode" / "step.toml";
   const auto token_text = raw_value(path, "token");

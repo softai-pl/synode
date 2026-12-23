@@ -64,6 +64,14 @@ int main() {
       return fail("step.toml was not used as the current local step");
     }
   }
+  pl::softai::synode::core::write_step(workspace, DecodeStep{4, 0.25});
+  {
+    const auto source = open_step_source(workspace, 4);
+    const auto step = source->current();
+    if (step.token != 4 || step.entropy != 0.25) {
+      return fail("write_step did not persist the local decode step");
+    }
+  }
   std::filesystem::remove_all(workspace);
   return EXIT_SUCCESS;
 }

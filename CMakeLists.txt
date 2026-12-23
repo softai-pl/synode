@@ -31,6 +31,7 @@ add_library(synode_cli
   cli/src/init_command.cpp
   cli/src/up_command.cpp
   cli/src/status_command.cpp
+  cli/src/step_command.cpp
   cli/src/command_catalog.cpp
   cli/src/devices.cpp
 )

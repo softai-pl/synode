@@ -102,6 +102,7 @@ class UpCommand final : public Command {
       remote.opcode = speculative->code();
     }
     const auto decision = policy->decide(step.entropy, step.token, remote);
+    pl::softai::synode::core::write_step(workspace, step);
     linked << "step_token = \"" << step.token << "\"\n";
     linked << "step_entropy = \"" << step.entropy << "\"\n";
     linked << "exit_policy = \"" << (std::filesystem::is_regular_file(weights) ? "neuro" : "threshold") << "\"\n";
