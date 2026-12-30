@@ -34,6 +34,10 @@ add_library(synode_cli
   cli/src/step_command.cpp
   cli/src/command_catalog.cpp
   cli/src/devices.cpp
+  cli/src/exit_record.cpp
+  cli/src/console_page.cpp
+  cli/src/console_server.cpp
+  cli/src/console_command.cpp
 )
 target_include_directories(synode_cli
   PUBLIC cli/include
@@ -72,7 +76,7 @@ add_library(synode_connectors connectors/src/adapter.cpp)
 target_include_directories(synode_connectors PUBLIC connectors/include)
 target_link_libraries(synode_connectors PUBLIC synode_protocol)
 
-target_link_libraries(synode_cli PUBLIC synode_protocol synode_mesh synode_core)
+target_link_libraries(synode_cli PUBLIC synode_protocol synode_mesh synode_core synode_connectors)
 
 add_executable(synode cli/src/main.cpp)
 target_link_libraries(synode PRIVATE synode_cli)
@@ -93,6 +97,10 @@ add_test(NAME transport_exchange COMMAND transport_exchange)
 add_executable(cli_commands cli/tests/commands.cpp)
 target_link_libraries(cli_commands PRIVATE synode_cli)
 add_test(NAME cli_commands COMMAND cli_commands)
+
+add_executable(console_http cli/tests/console.cpp)
+target_link_libraries(console_http PRIVATE synode_cli)
+add_test(NAME console_http COMMAND console_http)
 
 add_executable(speculative_tree core/tests/speculative_tree.cpp)
 target_link_libraries(speculative_tree PRIVATE synode_core)

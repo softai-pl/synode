@@ -52,8 +52,8 @@ int main() {
   register_commands(commands);
   if (commands.create("init") == nullptr || commands.create("up") == nullptr ||
       commands.create("status") == nullptr || commands.create("step") == nullptr ||
-      commands.create("enable-mesh") != nullptr) {
-    return fail("command catalog is missing init, up, status, or step");
+      commands.create("console") == nullptr || commands.create("enable-mesh") != nullptr) {
+    return fail("command catalog is missing init, up, status, step, or console");
   }
 
   const auto workspace = std::filesystem::temp_directory_path() / "synode-cli-test";
@@ -119,6 +119,7 @@ int main() {
       started.find("step_entropy: 0.1") == std::string::npos ||
       started.find("exit_policy: threshold") == std::string::npos ||
       started.find("exit: local") == std::string::npos ||
+      started.find("connector:") != std::string::npos ||
       started.find("daemon: not running") == std::string::npos) {
     return fail("status did not report the simulated quic handshake\n" + started);
   }
@@ -128,8 +129,16 @@ int main() {
     return fail("up without a recorded local step failed");
   }
   const std::string drafted = render_status(workspace);
-  if (drafted.find("step_token: 1") == std::string::npos || drafted.find("exit: remote") == std::string::npos) {
+  if (drafted.find("step_token: 1") == std::string::npos || drafted.find("exit: remote") == std::string::npos ||
+      drafted.find("connector: loopback") == std::string::npos ||
+      drafted.find("connector_payload_bytes: 0") == std::string::npos) {
     return fail("status did not draft the local root token\n" + drafted);
+  }
+  try {
+    up->run({"--core-endpoint", "quic://core.softai.internal:4433", "--mesh", "peer", "--workspace",
+             workspace.string(), "--connector", "google"});
+    return fail("unlinked google connector was accepted");
+  } catch (const std::runtime_error&) {
   }
   if (!std::filesystem::is_regular_file(workspace / ".synode" / "step.toml")) {
     return fail("up did not persist the drafted local step");

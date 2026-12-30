@@ -9,6 +9,7 @@
 #include "pl/softai/synode/protocol/transport.hpp"
 
 #include "args.hpp"
+#include "exit_record.hpp"
 
 #include <chrono>
 #include <cstdlib>
@@ -26,7 +27,7 @@ class UpCommand final : public Command {
   const char* name() const override { return "up"; }
 
   int run(const std::vector<std::string>& args) override {
-    const Flags flags = parse_flags(args, {"core-endpoint", "mesh", "workspace"});
+    const Flags flags = parse_flags(args, {"core-endpoint", "mesh", "workspace", "connector"});
     const std::string& endpoint_text = require_flag(flags, "core-endpoint");
     const std::string& mesh_name = require_flag(flags, "mesh");
     const auto endpoint = QuicEndpoint::parse(endpoint_text);
@@ -50,17 +51,6 @@ class UpCommand final : public Command {
     const auto session_dir = workspace / ".synode";
     std::filesystem::create_directories(session_dir);
     const auto session = session_dir / "session.toml";
-    std::ofstream out(session);
-    if (!out) {
-      throw std::runtime_error("cannot write " + session.string());
-    }
-    out << "core_endpoint = \"" << endpoint->text() << "\"\n";
-    out << "mesh = \"" << mesh->name() << "\"\n";
-    out.flush();
-    if (!out) {
-      throw std::runtime_error("cannot write " + session.string());
-    }
-    out.close();
 
     pl::softai::synode::protocol::OpcodeCatalog opcodes;
     pl::softai::synode::protocol::register_standard_opcodes(opcodes);
@@ -75,13 +65,6 @@ class UpCommand final : public Command {
     if (reply.opcode != request.opcode || reply.payload != request.payload) {
       throw std::runtime_error("simulated quic handshake did not echo status_query");
     }
-
-    std::ofstream linked(session, std::ios::app);
-    if (!linked) {
-      throw std::runtime_error("cannot write " + session.string());
-    }
-    linked << "transport = \"" << transport->name() << "\"\n";
-    linked << "rtt_ms = \"" << transport->rtt().count() << "\"\n";
 
     std::ifstream profile_in(config);
     const std::string profile_toml((std::istreambuf_iterator<char>(profile_in)), std::istreambuf_iterator<char>());
@@ -102,13 +85,39 @@ class UpCommand final : public Command {
       remote.opcode = speculative->code();
     }
     const auto decision = policy->decide(step.entropy, step.token, remote);
+    const auto recorded = record_exit(*decision, flags.values.count("connector") == 0 ? "" : flags.values.at("connector"));
     pl::softai::synode::core::write_step(workspace, step);
+
+    const auto pending = session_dir / "session.toml.pending";
+    std::ofstream linked(pending);
+    if (!linked) {
+      throw std::runtime_error("cannot write " + pending.string());
+    }
+    linked << "core_endpoint = \"" << endpoint->text() << "\"\n";
+    linked << "mesh = \"" << mesh->name() << "\"\n";
+    linked << "transport = \"" << transport->name() << "\"\n";
+    linked << "rtt_ms = \"" << transport->rtt().count() << "\"\n";
     linked << "step_token = \"" << step.token << "\"\n";
     linked << "step_entropy = \"" << step.entropy << "\"\n";
     linked << "exit_policy = \"" << (std::filesystem::is_regular_file(weights) ? "neuro" : "threshold") << "\"\n";
-    linked << "exit = \"" << decision->name() << "\"\n";
+    linked << "exit = \"" << recorded.exit << "\"\n";
+    if (!recorded.connector.empty()) {
+      linked << "connector = \"" << recorded.connector << "\"\n";
+      linked << "connector_opcode = \"" << recorded.connector_opcode << "\"\n";
+      linked << "connector_payload_bytes = \"" << recorded.connector_payload_bytes << "\"\n";
+    }
+    linked.flush();
+    if (!linked) {
+      throw std::runtime_error("cannot write " + pending.string());
+    }
+    linked.close();
+    std::filesystem::rename(pending, session);
     std::cout << "session recorded; transport: " << transport->name() << "; token: " << step.token
-              << "; entropy: " << step.entropy << "; exit: " << decision->name() << "; daemon: not running\n";
+              << "; entropy: " << step.entropy << "; exit: " << recorded.exit;
+    if (!recorded.connector.empty()) {
+      std::cout << "; connector: " << recorded.connector;
+    }
+    std::cout << "; daemon: not running\n";
     return 0;
   }
 };

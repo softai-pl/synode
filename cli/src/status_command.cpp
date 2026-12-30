@@ -91,6 +91,15 @@ std::string render_status(const std::filesystem::path& workspace) {
   if (const auto exit = quoted_value(session, "exit")) {
     out += "exit: " + *exit + "\n";
   }
+  if (const auto connector = quoted_value(session, "connector")) {
+    out += "connector: " + *connector + "\n";
+  }
+  if (const auto opcode = quoted_value(session, "connector_opcode")) {
+    out += "connector_opcode: " + *opcode + "\n";
+  }
+  if (const auto bytes = quoted_value(session, "connector_payload_bytes")) {
+    out += "connector_payload_bytes: " + *bytes + "\n";
+  }
   return out + "daemon: not running\n";
 }
 
