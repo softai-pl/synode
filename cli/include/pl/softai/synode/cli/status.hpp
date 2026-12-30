@@ -5,7 +5,7 @@
 
 namespace pl::softai::synode::cli {
 
-// Reads synode.toml and .synode/session.toml. Does not claim the daemon is up.
+// Reads synode.toml, session.toml, and daemon.toml. Reports the daemon only when its pid is alive.
 std::string render_status(const std::filesystem::path& workspace);
 
 }  // namespace pl::softai::synode::cli

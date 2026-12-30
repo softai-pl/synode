@@ -2,6 +2,7 @@
 #include "pl/softai/synode/cli/status.hpp"
 
 #include "args.hpp"
+#include "daemon_record.hpp"
 
 #include <fstream>
 #include <iostream>
@@ -68,14 +69,14 @@ std::string render_status(const std::filesystem::path& workspace) {
 
   const auto session = workspace / ".synode" / "session.toml";
   if (!std::filesystem::is_regular_file(session)) {
-    return out + "session: not started\ndaemon: not running\n";
+    return out + "session: not started\n" + daemon_phrase(workspace);
   }
   const auto endpoint = quoted_value(session, "core_endpoint").value_or("unknown");
   const auto mesh = quoted_value(session, "mesh").value_or("unknown");
   out += "session: recorded\ncore_endpoint: " + endpoint + "\nmesh: " + mesh + "\n";
   const auto transport = quoted_value(session, "transport");
   if (!transport) {
-    return out + "transport: not connected\ndaemon: not running\n";
+    return out + "transport: not connected\n" + daemon_phrase(workspace);
   }
   const auto rtt = quoted_value(session, "rtt_ms").value_or("unknown");
   out += "transport: " + *transport + "\nhandshake: " + handshake_phrase(*transport) + "\nrtt_ms: " + rtt + "\n";
@@ -100,7 +101,7 @@ std::string render_status(const std::filesystem::path& workspace) {
   if (const auto bytes = quoted_value(session, "connector_payload_bytes")) {
     out += "connector_payload_bytes: " + *bytes + "\n";
   }
-  return out + "daemon: not running\n";
+  return out + daemon_phrase(workspace);
 }
 
 std::unique_ptr<Command> create_status_command() { return std::make_unique<StatusCommand>(); }

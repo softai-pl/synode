@@ -4,6 +4,7 @@
 
 #include <chrono>
 #include <memory>
+#include <string>
 
 namespace pl::softai::synode::protocol {
 
@@ -21,5 +22,8 @@ std::unique_ptr<Transport> create_simulated_quic(std::chrono::milliseconds one_w
 
 // One UDP datagram on 127.0.0.1. This is not a QUIC handshake.
 std::unique_ptr<Transport> create_udp_quic();
+
+// UDP datagram to a loopback daemon. This is not a QUIC handshake.
+std::unique_ptr<Transport> create_udp_quic_peer(const std::string& host, int port);
 
 }  // namespace pl::softai::synode::protocol

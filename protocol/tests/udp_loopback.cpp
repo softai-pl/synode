@@ -1,3 +1,4 @@
+#include "pl/softai/synode/protocol/daemon.hpp"
 #include "pl/softai/synode/protocol/opcode.hpp"
 #include "pl/softai/synode/protocol/transport.hpp"
 
@@ -5,6 +6,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <string>
+#include <thread>
 
 namespace {
 
@@ -18,8 +20,10 @@ int fail(const std::string& message) {
 int main() {
   using pl::softai::synode::protocol::Frame;
   using pl::softai::synode::protocol::OpcodeCatalog;
+  using pl::softai::synode::protocol::UdpDaemon;
   using pl::softai::synode::protocol::create_simulated_quic;
   using pl::softai::synode::protocol::create_udp_quic;
+  using pl::softai::synode::protocol::create_udp_quic_peer;
   using pl::softai::synode::protocol::register_standard_opcodes;
 
   OpcodeCatalog opcodes;
@@ -47,6 +51,16 @@ int main() {
   if (std::string(simulated->name()) != "simulated-quic" || echo.payload != request.payload ||
       simulated->rtt().count() != 30) {
     return fail("simulated-quic changed when udp was added");
+  }
+
+  UdpDaemon daemon("127.0.0.1:0");
+  std::thread worker([&daemon] { daemon.serve(); });
+  const auto peer = create_udp_quic_peer("127.0.0.1", daemon.port());
+  const Frame peer_reply = peer->exchange(request);
+  daemon.stop();
+  worker.join();
+  if (peer_reply.opcode != request.opcode || peer_reply.payload != request.payload) {
+    return fail("udp peer did not echo through the loopback daemon");
   }
   return EXIT_SUCCESS;
 }

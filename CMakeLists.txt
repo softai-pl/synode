@@ -15,6 +15,8 @@ add_library(synode_protocol
   protocol/src/status_query.cpp
   protocol/src/simulated_quic.cpp
   protocol/src/udp_quic.cpp
+  protocol/src/udp_daemon.cpp
+  protocol/src/udp_peer.cpp
   protocol/src/mtu_gate.cpp
 )
 target_include_directories(synode_protocol
@@ -38,6 +40,9 @@ add_library(synode_cli
   cli/src/console_page.cpp
   cli/src/console_server.cpp
   cli/src/console_command.cpp
+  cli/src/daemon_record.cpp
+  cli/src/daemon_command.cpp
+  cli/src/session_transport.cpp
 )
 target_include_directories(synode_cli
   PUBLIC cli/include
@@ -101,6 +106,10 @@ add_test(NAME cli_commands COMMAND cli_commands)
 add_executable(console_http cli/tests/console.cpp)
 target_link_libraries(console_http PRIVATE synode_cli)
 add_test(NAME console_http COMMAND console_http)
+
+add_executable(cli_daemon cli/tests/daemon.cpp)
+target_link_libraries(cli_daemon PRIVATE synode_cli)
+add_test(NAME cli_daemon COMMAND cli_daemon)
 
 add_executable(speculative_tree core/tests/speculative_tree.cpp)
 target_link_libraries(speculative_tree PRIVATE synode_core)

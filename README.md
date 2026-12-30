@@ -10,9 +10,9 @@ SoftAI, SYNODE, synaptic, edge AI, edge computing, węzeł brzegowy, on-device A
 
 ## Repository status
 
-This tree contains `protocol/` (in-process `simulated-quic`, plus a separate loopback UDP datagram), `cli/`, `core/` (speculative tree, KV prefill, early-exit, CPU split assignment), `vip-agent/` (twin, idle graph, RTT scheduler), `mesh/` (direct exchange and a sealed exchange whose mask is not a production cipher), `connectors/` (loopback adapter; Google, Anthropic, and vLLM types are registered and their SDKs are not linked; `synode up` calls one of them after a remote exit), `scripts/install.sh`, and `docs/modules.md`. `synode up` still uses `simulated-quic` and does not open a socket. `status` reports `daemon: not running` and labels a recorded handshake as `simulated` or `udp`. There is no QUIC library, no CUDA build, and no running daemon.
+This tree contains `protocol/` (in-process `simulated-quic`, plus a separate loopback UDP datagram), `cli/`, `core/` (speculative tree, KV prefill, early-exit, CPU split assignment), `vip-agent/` (twin, idle graph, RTT scheduler), `mesh/` (direct exchange and a sealed exchange whose mask is not a production cipher), `connectors/` (loopback adapter; Google, Anthropic, and vLLM types are registered and their SDKs are not linked; `synode up` calls one of them after a remote exit), `scripts/install.sh`, and `docs/modules.md`. `synode daemon` listens on loopback UDP and echoes frames. When that process is alive, `synode up` uses `udp-quic` to that daemon; otherwise it uses `simulated-quic` and does not open a socket. `status` reports `daemon: running` only while the recorded pid is alive. There is no QUIC library and no CUDA build.
 
-`main`, `master`, and `develop` already contain `protocol/`, `cli/`, `core/`, `vip-agent/`, `mesh/`, `connectors/`, `docs/modules.md`, and `scripts/install.sh`. Still only a goal: a CUDA translation unit, a FlatBuffers schema compiled by `flatc`, a QUIC library, and a running daemon. `core/` is C++17 and does not compile CUDA. `protocol/` does not include `cli/`, `core/`, `vip-agent/`, `mesh/`, or `connectors/`. `NeuroHead` loads a trained `libpl_softai_neuro` checkpoint and uses that score for the local/remote decision. `synode up` opens `NeuroHead` when `SYNODE_NEURO_WEIGHTS` or `.synode/split.weights` exists, otherwise it uses the profile entropy threshold. The token and entropy come from `.synode/step.toml` when that file records a local step, otherwise from a speculative draft of the current root token. `synode step` writes that file, and `synode up` persists the step it actually decided. After a remote exit, `synode up` sends the speculative frame through the connector catalog (`loopback` by default, or `--connector`) and records the reply.
+`main`, `master`, and `develop` already contain `protocol/`, `cli/`, `core/`, `vip-agent/`, `mesh/`, `connectors/`, `docs/modules.md`, and `scripts/install.sh`. Still only a goal: a CUDA translation unit, a FlatBuffers schema compiled by `flatc`, and a QUIC library. `core/` is C++17 and does not compile CUDA. `protocol/` does not include `cli/`, `core/`, `vip-agent/`, `mesh/`, or `connectors/`. `NeuroHead` loads a trained `libpl_softai_neuro` checkpoint and uses that score for the local/remote decision. `synode up` opens `NeuroHead` when `SYNODE_NEURO_WEIGHTS` or `.synode/split.weights` exists, otherwise it uses the profile entropy threshold. The token and entropy come from `.synode/step.toml` when that file records a local step, otherwise from a speculative draft of the current root token. `synode step` writes that file, and `synode up` persists the step it actually decided. After a remote exit, `synode up` sends the speculative frame through the connector catalog (`loopback` by default, or `--connector`) and records the reply.
 
 ---
 
@@ -120,9 +120,11 @@ Record the core endpoint, mesh strategy, and an in-process QUIC handshake (`simu
 synode up --core-endpoint quic://core.softai.internal:4433 --mesh peer
 ```
 
-Show the recorded session, the simulated handshake RTT, and that the daemon is not running:
+Start the loopback UDP daemon, then record the session. With the daemon alive, `up` uses `udp-quic`:
 
 ```bash
+synode daemon --workspace . --listen 127.0.0.1:7433
+synode up --core-endpoint quic://core.softai.internal:4433 --mesh peer
 synode status
 ```
 

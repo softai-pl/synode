@@ -9,9 +9,10 @@
 #include "pl/softai/synode/protocol/transport.hpp"
 
 #include "args.hpp"
+#include "daemon_record.hpp"
 #include "exit_record.hpp"
+#include "session_transport.hpp"
 
-#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -60,10 +61,10 @@ class UpCommand final : public Command {
     }
     pl::softai::synode::protocol::Frame request;
     request.opcode = query->code();
-    const auto transport = pl::softai::synode::protocol::create_simulated_quic(std::chrono::milliseconds{0});
+    const auto transport = open_session_transport(workspace);
     const auto reply = transport->exchange(request);
     if (reply.opcode != request.opcode || reply.payload != request.payload) {
-      throw std::runtime_error("simulated quic handshake did not echo status_query");
+      throw std::runtime_error(std::string(transport->name()) + " handshake did not echo status_query");
     }
 
     std::ifstream profile_in(config);
@@ -117,7 +118,7 @@ class UpCommand final : public Command {
     if (!recorded.connector.empty()) {
       std::cout << "; connector: " << recorded.connector;
     }
-    std::cout << "; daemon: not running\n";
+    std::cout << "; " << daemon_phrase(workspace);
     return 0;
   }
 };

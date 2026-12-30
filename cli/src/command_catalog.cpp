@@ -9,6 +9,7 @@ std::unique_ptr<Command> create_up_command();
 std::unique_ptr<Command> create_status_command();
 std::unique_ptr<Command> create_step_command();
 std::unique_ptr<Command> create_console_command();
+std::unique_ptr<Command> create_daemon_command();
 
 void CommandCatalog::add(const char* name, Factory factory) {
   for (const auto& entry : entries_) {
@@ -45,6 +46,7 @@ void register_commands(CommandCatalog& catalog) {
   catalog.add("status", create_status_command);
   catalog.add("step", create_step_command);
   catalog.add("console", create_console_command);
+  catalog.add("daemon", create_daemon_command);
 }
 
 }  // namespace pl::softai::synode::cli

@@ -15,7 +15,7 @@ const char* console_page() {
   <header>
     <p class="brand">SoftAI SYNODE</p>
     <h1>Konsola węzła</h1>
-    <p class="lead">Status sesji, lokalny krok i decyzja early-exit. Daemon nie działa.</p>
+    <p class="lead" id="lead">Status sesji, lokalny krok i decyzja early-exit.</p>
   </header>
   <main>
     <section class="board">
@@ -53,8 +53,8 @@ const char* console_page() {
         <dt>mesh</dt><dd>peer, idle</dd>
         <dt>connectors</dt><dd>loopback, google, anthropic, vllm</dd>
         <dt>google / anthropic / vllm</dt><dd>sdk is not linked</dd>
-        <dt>daemon</dt><dd>not running</dd>
-        <dt>quic</dt><dd>simulated-quic</dd>
+        <dt>daemon</dt><dd id="admin-daemon">not running</dd>
+        <dt>quic</dt><dd id="admin-quic">simulated-quic</dd>
       </dl>
     </section>
   </main>
@@ -167,6 +167,21 @@ async function loadStatus() {
   }
   showError("");
   render(payload.status || "");
+  const daemon = document.getElementById("admin-daemon");
+  const quic = document.getElementById("admin-quic");
+  const running = (payload.status || "").includes("daemon: running");
+  if (daemon) {
+    daemon.textContent = running ? "running" : "not running";
+  }
+  const lead = document.getElementById("lead");
+  if (lead) {
+    lead.textContent = running
+      ? "Status sesji, lokalny krok i decyzja early-exit. Daemon działa na loopback UDP."
+      : "Status sesji, lokalny krok i decyzja early-exit. Daemon nie działa.";
+  }
+  if (quic) {
+    quic.textContent = (payload.status || "").includes("transport: udp-quic") ? "udp-quic" : "simulated-quic";
+  }
 }
 
 async function post(path, fields) {
