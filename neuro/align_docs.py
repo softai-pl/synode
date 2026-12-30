@@ -34,10 +34,23 @@ def samples() -> list[tuple[str, str, float]]:
     ]
 
 
-def train(epochs: int, out: Path) -> None:
+def extra_samples(path: Path) -> list[tuple[str, str, float]]:
+    rows: list[tuple[str, str, float]] = []
+    if path is None or not path.is_file():
+        return rows
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        label, docs, runtime = line.split("\t", 2)
+        rows.append((docs, runtime, float(label)))
+    return rows
+
+
+def train(epochs: int, out: Path, extra: Path | None = None) -> None:
     engine = NeuroEngine()
     engine.create_relu([ALIGN_DIM, 6, 1], seed=5)
-    rows = samples()
+    rows = samples() + extra_samples(extra)
     for _ in range(epochs):
         for docs, runtime, label in rows:
             engine.train_bce(encode(docs, runtime), label)
@@ -51,8 +64,10 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", required=True)
     parser.add_argument("--epochs", type=int, default=120)
+    parser.add_argument("--extra")
     args = parser.parse_args()
-    train(args.epochs, Path(args.out))
+    extra = Path(args.extra) if args.extra else None
+    train(args.epochs, Path(args.out), extra)
     return 0
 
 

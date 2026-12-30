@@ -57,6 +57,20 @@ const char* console_page() {
         <dt>quic</dt><dd id="admin-quic">simulated-quic</dd>
       </dl>
     </section>
+    <section class="board">
+      <p class="kicker">Uczenie węzła</p>
+      <pre id="align"></pre>
+      <form id="teach-form">
+        <label>Dokumentacja <input name="docs" id="docs" placeholder="docs/modules.md"></label>
+        <label>ITSM <input name="itsm" id="itsm" value="jira"></label>
+        <label>Notatka <input name="note" id="note" placeholder="czego brakuje w dokumentacji albo w statusie"></label>
+        <label>Etykieta <input name="label" id="label" value="0.3"></label>
+        <div class="actions">
+          <button type="button" id="align-btn">Porównaj z dokumentacją</button>
+          <button type="submit" id="teach-btn">Naucz neuro</button>
+        </div>
+      </form>
+    </section>
   </main>
   <script src="/console.js"></script>
 </body>
@@ -128,6 +142,7 @@ button {
 }
 button:disabled { opacity: 0.55; cursor: wait; }
 .error { color: var(--bad); }
+pre { white-space: pre-wrap; margin: 12px 0; font: 13px/1.4 ui-monospace, monospace; }
 @media (max-width: 760px) {
   main, .actions { grid-template-columns: 1fr; }
   header { padding-top: 28px; }
@@ -213,7 +228,38 @@ form.addEventListener("submit", (event) => {
   });
 });
 
+async function loadAlign() {
+  const response = await fetch("/api/align");
+  const payload = await response.json();
+  const board = document.getElementById("align");
+  if (board) {
+    board.textContent = payload.error || payload.align || "";
+  }
+}
+
+document.getElementById("align-btn").addEventListener("click", loadAlign);
+document.getElementById("teach-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const body = new URLSearchParams({
+    docs: document.getElementById("docs").value,
+    itsm: document.getElementById("itsm").value,
+    note: document.getElementById("note").value,
+    label: document.getElementById("label").value,
+  });
+  const response = await fetch("/api/teach", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  const payload = await response.json();
+  const board = document.getElementById("align");
+  if (board) {
+    board.textContent = payload.error || payload.align || "";
+  }
+});
+
 loadStatus();
+loadAlign();
 )JS";
 }
 

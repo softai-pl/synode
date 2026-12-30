@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 #include <string>
@@ -63,7 +64,7 @@ int main() {
   ConsoleServer server(workspace, "127.0.0.1:0");
   server.start();
   const auto page = http(server.port(), "GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
-  if (page.find("Konsola węzła") == std::string::npos) {
+  if (page.find("Konsola węzła") == std::string::npos || page.find("Uczenie węzła") == std::string::npos) {
     server.stop();
     return fail("console page is missing the operator heading\n" + page);
   }
@@ -102,6 +103,16 @@ int main() {
                            "POST /api/up HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: " +
                                std::to_string(google_body.size()) + "\r\n\r\n" + google_body);
   const auto kept = http(server.port(), "GET /api/status HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
+  std::filesystem::create_directories(workspace / "docs");
+  {
+    std::ofstream docs(workspace / "docs" / "modules.md");
+    docs << "cli starts synode daemon and synode console.\n";
+  }
+  const auto aligned = http(server.port(), "GET /api/align HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
+  const std::string teach_body = "note=daemon+should+be+running&itsm=redmine&label=0.2";
+  const auto taught = http(server.port(),
+                           "POST /api/teach HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: " +
+                               std::to_string(teach_body.size()) + "\r\n\r\n" + teach_body);
   server.stop();
   std::filesystem::remove_all(workspace);
   if (google.find("google sdk is not linked") == std::string::npos) {
@@ -109,6 +120,12 @@ int main() {
   }
   if (kept.find("exit: local") == std::string::npos || kept.find("step_entropy: 0.1") == std::string::npos) {
     return fail("failed google up erased the previous session\n" + kept);
+  }
+  if (aligned.find("silent-component daemon") == std::string::npos) {
+    return fail("console align did not report the idle daemon\n" + aligned);
+  }
+  if (taught.find("ticket: redmine") == std::string::npos || taught.find("taught:") == std::string::npos) {
+    return fail("console teach did not record the operator note\n" + taught);
   }
   return 0;
 }

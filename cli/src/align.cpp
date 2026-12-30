@@ -105,13 +105,15 @@ float overlap_score(const std::string& docs, const std::string& runtime) {
 
 }  // namespace
 
-AlignmentReport align_workspace(const std::filesystem::path& workspace, const std::filesystem::path& docs) {
+AlignmentReport align_workspace(const std::filesystem::path& workspace, const std::filesystem::path& docs,
+                               const std::string& runtime_extra) {
   AlignmentReport report;
   const std::string manual = std::filesystem::is_regular_file(docs) ? read_file(docs) : std::string();
   std::string runtime = render_status(workspace);
   if (daemon_running(workspace)) {
     runtime += "daemon\n";
   }
+  runtime += runtime_extra;
   const MissingManualDetector missing;
   const SilentComponentDetector silent;
   const UndocumentedRuntimeDetector undocumented;
@@ -124,13 +126,14 @@ AlignmentReport align_workspace(const std::filesystem::path& workspace, const st
   return report;
 }
 
-std::string render_alignment(const AlignmentReport& report) {
+std::string render_alignment(const AlignmentReport& report, const std::string& adapter) {
+  const std::string ticket = adapter.empty() ? "jira" : adapter;
   std::ostringstream out;
   out << "score: " << report.score << '\n';
   for (const Finding& finding : report.findings) {
     out << "finding: " << finding.kind << ' ' << finding.subject << '\n';
     out << "suggest: " << finding.suggestion << '\n';
-    out << "ticket: jira | SYNODE " << finding.kind << ' ' << finding.subject << '\n';
+    out << "ticket: " << ticket << " | SYNODE " << finding.kind << ' ' << finding.subject << '\n';
   }
   return out.str();
 }

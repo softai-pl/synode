@@ -1,4 +1,5 @@
 #include "pl/softai/synode/cli/console.hpp"
+#include "pl/softai/synode/cli/align.hpp"
 #include "pl/softai/synode/cli/command.hpp"
 #include "pl/softai/synode/cli/status.hpp"
 
@@ -143,6 +144,40 @@ struct ConsoleServer::Impl {
       }
       if (method == "GET" && path == "/console.js") {
         return http_response(200, "text/javascript; charset=utf-8", console_js());
+      }
+      if (method == "GET" && path == "/api/align") {
+        const auto docs = workspace / "docs" / "modules.md";
+        const auto report = align_workspace(workspace, docs, "console\n");
+        return http_response(200, "application/json; charset=utf-8",
+                             std::string("{\"align\":\"") + json_escape(render_alignment(report, "jira")) + "\"}");
+      }
+      if (method == "POST" && path == "/api/teach") {
+        const auto fields = parse_form(body);
+        const auto docs = fields.count("docs") && !fields.at("docs").empty()
+                              ? std::filesystem::path(fields.at("docs"))
+                              : workspace / "docs" / "modules.md";
+        const std::string adapter = fields.count("itsm") && !fields.at("itsm").empty() ? fields.at("itsm") : "jira";
+        const auto report = align_workspace(workspace, docs, "console\n");
+        std::string taught = render_alignment(report, adapter);
+        if (fields.count("note") && !fields.at("note").empty()) {
+          auto args = workspace_args(workspace);
+          args.push_back("--docs");
+          args.push_back(docs.string());
+          args.push_back("--itsm");
+          args.push_back(adapter);
+          args.push_back("--note");
+          args.push_back(fields.at("note"));
+          args.push_back("--runtime-extra");
+          args.push_back("console");
+          if (fields.count("label") && !fields.at("label").empty()) {
+            args.push_back("--label");
+            args.push_back(fields.at("label"));
+          }
+          capture_command("align", args);
+          taught += "taught: " + (workspace / ".synode" / "align-lessons.tsv").string() + "\n";
+        }
+        return http_response(200, "application/json; charset=utf-8",
+                             std::string("{\"align\":\"") + json_escape(taught) + "\"}");
       }
       if (method == "GET" && path == "/api/status") {
         try {
