@@ -53,5 +53,8 @@ int main() {
   if (text.find("documented-absent") == std::string::npos) {
     return fail("align did not report documented goals that are not running\n" + text);
   }
+  if (text.find("architect:") == std::string::npos || text.find("daemon") == std::string::npos) {
+    return fail("align did not ask the architect agent\n" + text);
+  }
   return 0;
 }

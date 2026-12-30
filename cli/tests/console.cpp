@@ -127,5 +127,11 @@ int main() {
   if (taught.find("ticket: redmine") == std::string::npos || taught.find("taught:") == std::string::npos) {
     return fail("console teach did not record the operator note\n" + taught);
   }
+  if (taught.find("architect:") == std::string::npos || taught.find("daemon") == std::string::npos) {
+    return fail("console teach did not ask the architect agent\n" + taught);
+  }
+  if (taught.find("neuro:") == std::string::npos) {
+    return fail("console teach did not report the neuro head\n" + taught);
+  }
   return 0;
 }

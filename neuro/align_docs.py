@@ -60,12 +60,26 @@ def train(epochs: int, out: Path, extra: Path | None = None) -> None:
     print(f"aligned {aligned:.3f} idle {idle:.3f} saved {out}")
 
 
+def score(weights: Path, docs: str, runtime: str) -> float:
+    engine = NeuroEngine()
+    engine.load(weights)
+    return float(engine.forward(encode(docs, runtime)))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", required=True)
     parser.add_argument("--epochs", type=int, default=120)
     parser.add_argument("--extra")
+    parser.add_argument("--docs")
+    parser.add_argument("--runtime")
+    parser.add_argument("--score", action="store_true")
     args = parser.parse_args()
+    if args.score:
+        docs = Path(args.docs).read_text(encoding="utf-8") if args.docs else ""
+        runtime = args.runtime or ""
+        print(f"{score(Path(args.out), docs, runtime):.4f}")
+        return 0
     extra = Path(args.extra) if args.extra else None
     train(args.epochs, Path(args.out), extra)
     return 0

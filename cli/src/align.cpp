@@ -135,6 +135,22 @@ std::string render_alignment(const AlignmentReport& report, const std::string& a
     out << "suggest: " << finding.suggestion << '\n';
     out << "ticket: " << ticket << " | SYNODE " << finding.kind << ' ' << finding.subject << '\n';
   }
+  auto role = [&](const char* name, const char* kind, const char* empty) {
+    std::string subjects;
+    for (const Finding& finding : report.findings) {
+      if (finding.kind == kind) {
+        if (!subjects.empty()) {
+          subjects += ", ";
+        }
+        subjects += finding.subject;
+      }
+    }
+    out << name << ": " << (subjects.empty() ? empty : subjects) << '\n';
+  };
+  role("architect", "silent-component", "documented components are visible in status");
+  role("developer", "undocumented-log", "runtime parts are named in the documentation");
+  role("secops", "documented-absent", "documented goals are not blocking the running node");
+  role("reviewer", "missing-docs", "module map and status can be compared");
   return out.str();
 }
 

@@ -12,7 +12,9 @@
 
 #include <atomic>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <iostream>
 #include <map>
 #include <sstream>
@@ -124,6 +126,61 @@ std::vector<std::string> workspace_args(const std::filesystem::path& workspace) 
   return {"--workspace", workspace.string()};
 }
 
+std::filesystem::path align_script() {
+  const std::filesystem::path candidates[] = {
+      std::filesystem::current_path() / "neuro" / "align_docs.py",
+      std::filesystem::current_path().parent_path() / "neuro" / "align_docs.py",
+  };
+  for (const auto& candidate : candidates) {
+    if (std::filesystem::is_regular_file(candidate)) {
+      return candidate;
+    }
+  }
+  return {};
+}
+
+std::string run_python(const std::string& command) {
+  FILE* pipe = popen(command.c_str(), "r");
+  if (pipe == nullptr) {
+    return "neuro: trainer did not start";
+  }
+  std::string out;
+  char buffer[256];
+  while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
+    out += buffer;
+  }
+  const int code = pclose(pipe);
+  if (code != 0) {
+    return "neuro: train failed";
+  }
+  return out;
+}
+
+std::string retrain_alignment(const std::filesystem::path& workspace, const std::filesystem::path& docs,
+                              const std::string& runtime) {
+  const auto script = align_script();
+  const auto lessons = workspace / ".synode" / "align-lessons.tsv";
+  if (script.empty() || !std::filesystem::is_regular_file(lessons)) {
+    return "neuro: lesson stored, head not retrained\n";
+  }
+  const auto weights = workspace / ".synode" / "align.weights";
+  const std::string train = "python3 " + script.string() + " --out " + weights.string() + " --extra " + lessons.string() +
+                            " --epochs 40";
+  const auto trained = run_python(train);
+  if (trained.find("saved") == std::string::npos) {
+    return trained.back() == '\n' ? trained : trained + "\n";
+  }
+  std::string flat = runtime;
+  for (char& ch : flat) {
+    if (ch == '\n' || ch == '"') {
+      ch = ' ';
+    }
+  }
+  const std::string scored = run_python("python3 " + script.string() + " --score --out " + weights.string() + " --docs " +
+                                        docs.string() + " --runtime \"" + flat + "\"");
+  return "neuro: " + scored;
+}
+
 }  // namespace
 
 struct ConsoleServer::Impl {
@@ -175,6 +232,7 @@ struct ConsoleServer::Impl {
           }
           capture_command("align", args);
           taught += "taught: " + (workspace / ".synode" / "align-lessons.tsv").string() + "\n";
+          taught += retrain_alignment(workspace, docs, taught);
         }
         return http_response(200, "application/json; charset=utf-8",
                              std::string("{\"align\":\"") + json_escape(taught) + "\"}");
