@@ -43,6 +43,8 @@ add_library(synode_cli
   cli/src/daemon_record.cpp
   cli/src/daemon_command.cpp
   cli/src/session_transport.cpp
+  cli/src/align.cpp
+  cli/src/align_command.cpp
 )
 target_include_directories(synode_cli
   PUBLIC cli/include
@@ -110,6 +112,10 @@ add_test(NAME console_http COMMAND console_http)
 add_executable(cli_daemon cli/tests/daemon.cpp)
 target_link_libraries(cli_daemon PRIVATE synode_cli)
 add_test(NAME cli_daemon COMMAND cli_daemon)
+
+add_executable(cli_align cli/tests/align.cpp)
+target_link_libraries(cli_align PRIVATE synode_cli)
+add_test(NAME cli_align COMMAND cli_align)
 
 add_executable(speculative_tree core/tests/speculative_tree.cpp)
 target_link_libraries(speculative_tree PRIVATE synode_core)

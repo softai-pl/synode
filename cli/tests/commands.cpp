@@ -53,8 +53,9 @@ int main() {
   if (commands.create("init") == nullptr || commands.create("up") == nullptr ||
       commands.create("status") == nullptr || commands.create("step") == nullptr ||
       commands.create("console") == nullptr || commands.create("daemon") == nullptr ||
+      commands.create("align") == nullptr ||
       commands.create("enable-mesh") != nullptr) {
-    return fail("command catalog is missing init, up, status, step, console, or daemon");
+    return fail("command catalog is missing init, up, status, step, console, daemon, or align");
   }
 
   const auto workspace = std::filesystem::temp_directory_path() / "synode-cli-test";
