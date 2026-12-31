@@ -1,8 +1,9 @@
 namespace pl.softai.synode;
 
-// Wire numbers match OpcodeHandler::code(). flatc is not part of the build;
-// FrameCodec remains the envelope strategy until a FlatBuffers payload codec exists.
+// Wire numbers match OpcodeHandler::code(). FrameCodec remains the SYND envelope.
+// FlatFrameCodec is the FlatBuffers strategy compiled from this schema by flatc.
 enum Opcode : uint16 {
+  None = 0,
   IntentDistill = 1,
   SpeculativeTree = 2,
   StatusQuery = 3,

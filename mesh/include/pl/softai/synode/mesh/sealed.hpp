@@ -2,6 +2,9 @@
 
 #include "pl/softai/synode/mesh/attachment.hpp"
 
+#include <cstdint>
+#include <vector>
+
 namespace pl::softai::synode::mesh {
 
 // Stand-in mask around a frame. This is not a production cipher.
@@ -16,6 +19,17 @@ class MaskSeal final : public FrameSeal {
  public:
   pl::softai::synode::protocol::Frame close(const pl::softai::synode::protocol::Frame& plain) const override;
   pl::softai::synode::protocol::Frame open(const pl::softai::synode::protocol::Frame& closed) const override;
+};
+
+// Strategy: AES-256-GCM seal. The key is supplied by the caller; this type does not invent one.
+class AesGcmSeal final : public FrameSeal {
+ public:
+  explicit AesGcmSeal(std::vector<std::uint8_t> key);
+  pl::softai::synode::protocol::Frame close(const pl::softai::synode::protocol::Frame& plain) const override;
+  pl::softai::synode::protocol::Frame open(const pl::softai::synode::protocol::Frame& closed) const override;
+
+ private:
+  std::vector<std::uint8_t> key_;
 };
 
 class PayloadRule {

@@ -6,9 +6,36 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(Threads REQUIRED)
+if(APPLE)
+  if(EXISTS /opt/homebrew/opt/openssl@3)
+    set(OPENSSL_ROOT_DIR /opt/homebrew/opt/openssl@3)
+  elseif(EXISTS /usr/local/opt/openssl@3)
+    set(OPENSSL_ROOT_DIR /usr/local/opt/openssl@3)
+  endif()
+endif()
+find_package(OpenSSL REQUIRED)
+find_program(FLATC_EXECUTABLE flatc)
+find_path(FLATBUFFERS_INCLUDE_DIR flatbuffers/flatbuffers.h
+  HINTS /opt/homebrew/include /usr/local/include /usr/include)
+if(NOT FLATC_EXECUTABLE)
+  message(FATAL_ERROR "flatc is required to compile protocol/schema/synaptic.fbs")
+endif()
+if(NOT FLATBUFFERS_INCLUDE_DIR)
+  message(FATAL_ERROR "flatbuffers headers are required")
+endif()
+
+set(SYNODE_FBS_OUT ${CMAKE_BINARY_DIR}/generated)
+add_custom_command(
+  OUTPUT ${SYNODE_FBS_OUT}/synaptic_generated.h
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${SYNODE_FBS_OUT}
+  COMMAND ${FLATC_EXECUTABLE} --cpp -o ${SYNODE_FBS_OUT} ${CMAKE_SOURCE_DIR}/protocol/schema/synaptic.fbs
+  DEPENDS ${CMAKE_SOURCE_DIR}/protocol/schema/synaptic.fbs
+  COMMENT "Compile protocol/schema/synaptic.fbs with flatc"
+)
 
 add_library(synode_protocol
   protocol/src/frame.cpp
+  protocol/src/flat_frame.cpp
   protocol/src/opcode_catalog.cpp
   protocol/src/intent_distill.cpp
   protocol/src/speculative_tree.cpp
@@ -18,10 +45,11 @@ add_library(synode_protocol
   protocol/src/udp_daemon.cpp
   protocol/src/udp_peer.cpp
   protocol/src/mtu_gate.cpp
+  ${SYNODE_FBS_OUT}/synaptic_generated.h
 )
 target_include_directories(synode_protocol
   PUBLIC protocol/include
-  PRIVATE protocol/src
+  PRIVATE protocol/src ${SYNODE_FBS_OUT} ${FLATBUFFERS_INCLUDE_DIR}
 )
 target_link_libraries(synode_protocol PUBLIC Threads::Threads)
 
@@ -56,9 +84,10 @@ target_include_directories(synode_cli
 add_library(synode_mesh
   mesh/src/attachment.cpp
   mesh/src/sealed.cpp
+  mesh/src/aes_gcm_seal.cpp
 )
 target_include_directories(synode_mesh PUBLIC mesh/include)
-target_link_libraries(synode_mesh PUBLIC synode_protocol)
+target_link_libraries(synode_mesh PUBLIC synode_protocol OpenSSL::Crypto)
 
 add_library(synode_core
   core/src/speculative_node.cpp
@@ -99,6 +128,10 @@ add_test(
 add_executable(frame_roundtrip protocol/tests/frame_roundtrip.cpp)
 target_link_libraries(frame_roundtrip PRIVATE synode_protocol)
 add_test(NAME frame_roundtrip COMMAND frame_roundtrip)
+
+add_executable(flat_roundtrip protocol/tests/flat_roundtrip.cpp)
+target_link_libraries(flat_roundtrip PRIVATE synode_protocol)
+add_test(NAME flat_roundtrip COMMAND flat_roundtrip)
 
 add_executable(transport_exchange protocol/tests/transport_exchange.cpp)
 target_link_libraries(transport_exchange PRIVATE synode_protocol)
