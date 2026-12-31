@@ -64,7 +64,8 @@ int main() {
   ConsoleServer server(workspace, "127.0.0.1:0");
   server.start();
   const auto page = http(server.port(), "GET / HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
-  if (page.find("Konsola węzła") == std::string::npos || page.find("Uczenie węzła") == std::string::npos) {
+  if (page.find("Konsola węzła") == std::string::npos || page.find("Uczenie węzła") == std::string::npos ||
+      page.find("janusz") == std::string::npos || page.find("antigravity") == std::string::npos) {
     server.stop();
     return fail("console page is missing the operator heading\n" + page);
   }
@@ -132,6 +133,9 @@ int main() {
   }
   if (taught.find("neuro:") == std::string::npos) {
     return fail("console teach did not report the neuro head\n" + taught);
+  }
+  if (taught.find("lesson: operator") == std::string::npos) {
+    return fail("console teach did not name the operator teacher\n" + taught);
   }
   return 0;
 }

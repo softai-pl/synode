@@ -45,6 +45,9 @@ add_library(synode_cli
   cli/src/session_transport.cpp
   cli/src/align.cpp
   cli/src/align_command.cpp
+  cli/src/lesson_text.cpp
+  cli/src/chat_transport.cpp
+  cli/src/teachers.cpp
 )
 target_include_directories(synode_cli
   PUBLIC cli/include
@@ -116,6 +119,10 @@ add_test(NAME cli_daemon COMMAND cli_daemon)
 add_executable(cli_align cli/tests/align.cpp)
 target_link_libraries(cli_align PRIVATE synode_cli)
 add_test(NAME cli_align COMMAND cli_align)
+
+add_executable(cli_teach cli/tests/teach.cpp)
+target_link_libraries(cli_teach PRIVATE synode_cli)
+add_test(NAME cli_teach COMMAND cli_teach)
 
 add_executable(speculative_tree core/tests/speculative_tree.cpp)
 target_link_libraries(speculative_tree PRIVATE synode_core)

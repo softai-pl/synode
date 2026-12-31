@@ -2,6 +2,7 @@
 #include "pl/softai/synode/cli/align.hpp"
 #include "pl/softai/synode/cli/command.hpp"
 #include "pl/softai/synode/cli/status.hpp"
+#include "pl/softai/synode/cli/teach.hpp"
 
 #include "console_page.hpp"
 
@@ -202,6 +203,19 @@ struct ConsoleServer::Impl {
       if (method == "GET" && path == "/console.js") {
         return http_response(200, "text/javascript; charset=utf-8", console_js());
       }
+      if (method == "GET" && path == "/api/teachers") {
+        TeacherCatalog catalog;
+        TeacherCatalog::register_standard(catalog);
+        std::string names;
+        for (const auto& name : catalog.names()) {
+          if (!names.empty()) {
+            names += ",";
+          }
+          names += name;
+        }
+        return http_response(200, "application/json; charset=utf-8",
+                             std::string("{\"teachers\":\"") + json_escape(names) + "\"}");
+      }
       if (method == "GET" && path == "/api/align") {
         const auto docs = workspace / "docs" / "modules.md";
         const auto report = align_workspace(workspace, docs, "console\n");
@@ -216,22 +230,42 @@ struct ConsoleServer::Impl {
         const std::string adapter = fields.count("itsm") && !fields.at("itsm").empty() ? fields.at("itsm") : "jira";
         const auto report = align_workspace(workspace, docs, "console\n");
         std::string taught = render_alignment(report, adapter);
-        if (fields.count("note") && !fields.at("note").empty()) {
+        const bool has_note = fields.count("note") && !fields.at("note").empty();
+        const bool has_teacher = fields.count("teacher") && !fields.at("teacher").empty();
+        if (has_note || has_teacher) {
+          taught.clear();
           auto args = workspace_args(workspace);
           args.push_back("--docs");
           args.push_back(docs.string());
           args.push_back("--itsm");
           args.push_back(adapter);
-          args.push_back("--note");
-          args.push_back(fields.at("note"));
           args.push_back("--runtime-extra");
           args.push_back("console");
+          if (has_note) {
+            args.push_back("--note");
+            args.push_back(fields.at("note"));
+          }
+          if (has_teacher) {
+            args.push_back("--teacher");
+            args.push_back(fields.at("teacher"));
+          }
           if (fields.count("label") && !fields.at("label").empty()) {
             args.push_back("--label");
             args.push_back(fields.at("label"));
           }
-          capture_command("align", args);
-          taught += "taught: " + (workspace / ".synode" / "align-lessons.tsv").string() + "\n";
+          if (fields.count("teacher-url") && !fields.at("teacher-url").empty()) {
+            args.push_back("--teacher-url");
+            args.push_back(fields.at("teacher-url"));
+          }
+          if (fields.count("teacher-model") && !fields.at("teacher-model").empty()) {
+            args.push_back("--teacher-model");
+            args.push_back(fields.at("teacher-model"));
+          }
+          if (fields.count("teacher-token") && !fields.at("teacher-token").empty()) {
+            args.push_back("--teacher-token");
+            args.push_back(fields.at("teacher-token"));
+          }
+          taught += capture_command("align", args);
           taught += retrain_alignment(workspace, docs, taught);
         }
         return http_response(200, "application/json; charset=utf-8",

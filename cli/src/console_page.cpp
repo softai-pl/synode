@@ -53,6 +53,7 @@ const char* console_page() {
         <dt>mesh</dt><dd>peer, idle</dd>
         <dt>connectors</dt><dd>loopback, google, anthropic, vllm</dd>
         <dt>google / anthropic / vllm</dt><dd>sdk is not linked</dd>
+        <dt>teachers</dt><dd id="admin-teachers">operator, janusz, grok, claude, openai, antigravity</dd>
         <dt>daemon</dt><dd id="admin-daemon">not running</dd>
         <dt>quic</dt><dd id="admin-quic">simulated-quic</dd>
       </dl>
@@ -63,6 +64,19 @@ const char* console_page() {
       <form id="teach-form">
         <label>Dokumentacja <input name="docs" id="docs" placeholder="docs/modules.md"></label>
         <label>ITSM <input name="itsm" id="itsm" value="jira"></label>
+        <label>Nauczyciel
+          <select name="teacher" id="teacher">
+            <option value="operator">operator</option>
+            <option value="janusz">janusz</option>
+            <option value="grok">grok</option>
+            <option value="claude">claude</option>
+            <option value="openai">openai</option>
+            <option value="antigravity">antigravity</option>
+          </select>
+        </label>
+        <label>URL nauczyciela <input name="teacher-url" id="teacher-url" placeholder="http://127.0.0.1:11434/api/chat"></label>
+        <label>Model <input name="teacher-model" id="teacher-model" placeholder="qwen2.5:7b"></label>
+        <label>Token nauczyciela <input name="teacher-token" id="teacher-token" type="password" placeholder="wymagany dla grok, claude, openai, antigravity"></label>
         <label>Notatka <input name="note" id="note" placeholder="czego brakuje w dokumentacji albo w statusie"></label>
         <label>Etykieta <input name="label" id="label" value="0.3"></label>
         <div class="actions">
@@ -243,6 +257,10 @@ document.getElementById("teach-form").addEventListener("submit", async (event) =
   const body = new URLSearchParams({
     docs: document.getElementById("docs").value,
     itsm: document.getElementById("itsm").value,
+    teacher: document.getElementById("teacher").value,
+    "teacher-url": document.getElementById("teacher-url").value,
+    "teacher-model": document.getElementById("teacher-model").value,
+    "teacher-token": document.getElementById("teacher-token").value,
     note: document.getElementById("note").value,
     label: document.getElementById("label").value,
   });
