@@ -1,4 +1,5 @@
 #include "pl/softai/synode/cli/teach.hpp"
+#include "pl/softai/synode/cli/learn_catalog.hpp"
 
 #include "chat_transport.hpp"
 #include "lesson_text.hpp"
@@ -251,6 +252,12 @@ std::vector<std::string> teach_alignment(const std::map<std::string, std::string
     std::ofstream sample(store, std::ios::app);
     sample << lesson.label << '\t' << flatten_row(docs + " " + lesson.supplement) << '\t' << flatten_row(runtime) << '\n';
     lines.push_back("taught: " + store.string());
+    const auto catalog_path = flags.count("learn-db") && !flags.at("learn-db").empty()
+                                  ? std::filesystem::path(flags.at("learn-db"))
+                                  : store.parent_path() / "learn.sqlite";
+    LearnCatalog catalog(catalog_path);
+    catalog.record_lesson(lesson, docs, runtime);
+    lines.push_back("catalog: " + catalog.path().string());
   }
   return lines;
 }

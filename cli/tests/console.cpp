@@ -114,6 +114,7 @@ int main() {
   const auto taught = http(server.port(),
                            "POST /api/teach HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: " +
                                std::to_string(teach_body.size()) + "\r\n\r\n" + teach_body);
+  const auto stored = http(server.port(), "GET /api/lessons HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n");
   server.stop();
   std::filesystem::remove_all(workspace);
   if (google.find("google sdk is not linked") == std::string::npos) {
@@ -136,6 +137,12 @@ int main() {
   }
   if (taught.find("lesson: operator") == std::string::npos) {
     return fail("console teach did not name the operator teacher\n" + taught);
+  }
+  if (taught.find("catalog:") == std::string::npos) {
+    return fail("console teach did not write the sqlite catalog\n" + taught);
+  }
+  if (stored.find("operator") == std::string::npos) {
+    return fail("console lesson catalog did not keep the operator lesson\n" + stored);
   }
   return 0;
 }

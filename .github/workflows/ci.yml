@@ -14,7 +14,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install FlatBuffers and OpenSSL
-        run: sudo apt-get update && sudo apt-get install -y flatbuffers-compiler libflatbuffers-dev libssl-dev
+        run: sudo apt-get update && sudo apt-get install -y flatbuffers-compiler libflatbuffers-dev libssl-dev libsqlite3-dev
       - name: Build neuro-network
         run: |
           git clone --branch develop https://github.com/przduchu/neuro-network.git /tmp/neuro-network

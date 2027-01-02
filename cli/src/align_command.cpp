@@ -19,7 +19,7 @@ class AlignCommand final : public Command {
 
   int run(const std::vector<std::string>& args) override {
     const Flags flags = parse_flags(args, {"workspace", "docs", "note", "itsm", "label", "runtime-extra", "teacher",
-                                           "teacher-url", "teacher-model", "teacher-token", "teach-out"});
+                                           "teacher-url", "teacher-model", "teacher-token", "teach-out", "learn-db"});
     const auto workspace = workspace_of(flags);
     const auto docs = flags.values.count("docs") == 0 ? workspace / "docs" / "modules.md"
                                                       : std::filesystem::path(flags.values.at("docs"));

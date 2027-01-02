@@ -76,6 +76,7 @@ add_library(synode_cli
   cli/src/lesson_text.cpp
   cli/src/chat_transport.cpp
   cli/src/teachers.cpp
+  cli/src/learn_catalog.cpp
 )
 target_include_directories(synode_cli
   PUBLIC cli/include
@@ -115,7 +116,11 @@ add_library(synode_connectors connectors/src/adapter.cpp)
 target_include_directories(synode_connectors PUBLIC connectors/include)
 target_link_libraries(synode_connectors PUBLIC synode_protocol)
 
-target_link_libraries(synode_cli PUBLIC synode_protocol synode_mesh synode_core synode_connectors)
+find_library(SQLITE3_LIBRARY sqlite3)
+if(NOT SQLITE3_LIBRARY)
+  message(FATAL_ERROR "sqlite3 is required for the local learn catalog")
+endif()
+target_link_libraries(synode_cli PUBLIC synode_protocol synode_mesh synode_core synode_connectors ${SQLITE3_LIBRARY})
 
 add_executable(synode cli/src/main.cpp)
 target_link_libraries(synode PRIVATE synode_cli)

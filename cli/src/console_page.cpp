@@ -54,6 +54,7 @@ const char* console_page() {
         <dt>connectors</dt><dd>loopback, google, anthropic, vllm</dd>
         <dt>google / anthropic / vllm</dt><dd>sdk is not linked</dd>
         <dt>teachers</dt><dd id="admin-teachers">operator, janusz, grok, claude, openai, antigravity</dd>
+        <dt>learn db</dt><dd id="admin-learn">.synode/learn.sqlite</dd>
         <dt>daemon</dt><dd id="admin-daemon">not running</dd>
         <dt>quic</dt><dd id="admin-quic">simulated-quic</dd>
       </dl>
@@ -61,6 +62,7 @@ const char* console_page() {
     <section class="board">
       <p class="kicker">Uczenie węzła</p>
       <pre id="align"></pre>
+      <pre id="lessons"></pre>
       <form id="teach-form">
         <label>Dokumentacja <input name="docs" id="docs" placeholder="docs/modules.md"></label>
         <label>ITSM <input name="itsm" id="itsm" value="jira"></label>
@@ -251,6 +253,15 @@ async function loadAlign() {
   }
 }
 
+async function loadLessons() {
+  const response = await fetch("/api/lessons");
+  const payload = await response.json();
+  const board = document.getElementById("lessons");
+  if (board) {
+    board.textContent = payload.error || payload.lessons || "";
+  }
+}
+
 document.getElementById("align-btn").addEventListener("click", loadAlign);
 document.getElementById("teach-form").addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -274,10 +285,12 @@ document.getElementById("teach-form").addEventListener("submit", async (event) =
   if (board) {
     board.textContent = payload.error || payload.align || "";
   }
+  await loadLessons();
 });
 
 loadStatus();
 loadAlign();
+loadLessons();
 )JS";
 }
 

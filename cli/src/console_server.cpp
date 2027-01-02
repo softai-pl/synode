@@ -2,6 +2,7 @@
 #include "pl/softai/synode/cli/align.hpp"
 #include "pl/softai/synode/cli/command.hpp"
 #include "pl/softai/synode/cli/status.hpp"
+#include "pl/softai/synode/cli/learn_catalog.hpp"
 #include "pl/softai/synode/cli/teach.hpp"
 
 #include "console_page.hpp"
@@ -179,6 +180,11 @@ std::string retrain_alignment(const std::filesystem::path& workspace, const std:
   }
   const std::string scored = run_python("python3 " + script.string() + " --score --out " + weights.string() + " --docs " +
                                         docs.string() + " --runtime \"" + flat + "\"");
+  try {
+    LearnCatalog catalog(workspace / ".synode" / "learn.sqlite");
+    catalog.record_checkpoint(weights, std::stof(scored), lessons);
+  } catch (...) {
+  }
   return "neuro: " + scored;
 }
 
@@ -202,6 +208,19 @@ struct ConsoleServer::Impl {
       }
       if (method == "GET" && path == "/console.js") {
         return http_response(200, "text/javascript; charset=utf-8", console_js());
+      }
+      if (method == "GET" && path == "/api/lessons") {
+        LearnCatalog catalog(workspace / ".synode" / "learn.sqlite");
+        std::string text;
+        for (const auto& line : catalog.recent_lessons(20)) {
+          text += line;
+          text += '\n';
+        }
+        if (text.empty()) {
+          text = "catalog: empty\n";
+        }
+        return http_response(200, "application/json; charset=utf-8",
+                             std::string("{\"lessons\":\"") + json_escape(text) + "\"}");
       }
       if (method == "GET" && path == "/api/teachers") {
         TeacherCatalog catalog;

@@ -1,4 +1,5 @@
 #include "pl/softai/synode/cli/command.hpp"
+#include "pl/softai/synode/cli/learn_catalog.hpp"
 #include "pl/softai/synode/cli/teach.hpp"
 
 #include <arpa/inet.h>
@@ -113,9 +114,15 @@ int main() {
   std::ifstream in(samples);
   std::string row;
   std::getline(in, row);
+  using pl::softai::synode::cli::LearnCatalog;
+  LearnCatalog ledger(workspace / ".synode" / "learn.sqlite");
+  const auto recent = ledger.recent_lessons(3);
   std::filesystem::remove_all(workspace);
   if (taught != 0 || row.rfind("0.2\t", 0) != 0 || row.find("daemon") == std::string::npos) {
     return fail("operator lesson was not stored\n" + row);
+  }
+  if (recent.empty() || recent.front().find("operator") == std::string::npos) {
+    return fail("sqlite catalog did not keep the operator lesson");
   }
   return 0;
 }
